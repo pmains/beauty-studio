@@ -84,6 +84,7 @@ export const onRequestPost = async ({ request, env, waitUntil }: { request: Requ
   const email = emailRaw ? normalizeEmail(emailRaw) : null;
   if (emailRaw && !email) return json({ error: 'bad_email' }, 400);
   const notes = str(body.notes, 500);
+  const marketingOptIn = body.marketingOptIn === true;
 
   await expirePendingBookings(env.DB).catch(() => 0);
 
@@ -123,13 +124,17 @@ export const onRequestPost = async ({ request, env, waitUntil }: { request: Requ
     await env.DB.prepare(
       `INSERT INTO appointments (id, service, service_item, scheduled_at, duration_minutes, status,
          price_pen, payment_status, payment_method, customer_name, customer_phone_e164, customer_email,
-         notes, manage_token, created_ip_hash, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16)`,
+         notes, marketing_opt_in, manage_token, created_ip_hash, created_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?17)`,
     ).bind(
       id, slug, itemName, slot.scheduledAt, duration, status,
       found.price, paymentStatus, manualPayment ? 'yape' : null,
-      name, phone, email, notes, token, ipHash, nowIso,
+      name, phone, email, notes, marketingOptIn ? 1 : 0, token, ipHash, nowIso,
     ).run();
+    await env.DB.prepare(
+      `INSERT INTO consents (visitor_id, customer_id, category, granted, basis, policy_version, created_at)
+       VALUES (NULL, NULL, 'marketing', ?1, 'booking_form', '2026-12-08', ?2)`,
+    ).bind(marketingOptIn ? 1 : 0, nowIso).run();
   } catch (err) {
     if (String(err).includes('UNIQUE')) return json({ error: 'slot_taken' }, 409);
     console.error('booking insert failed', String(err).slice(0, 300));

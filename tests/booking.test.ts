@@ -127,6 +127,7 @@ test('create: valid request yields pending_payment booking with manage token', a
   assert.equal(body.booking.manageToken.length, 48);
   assert.equal(body.payment?.mode, 'manual');
   assert.ok(runs.some((r) => r.sql.includes('INSERT INTO appointments')));
+  assert.ok(runs.some((r) => r.sql.includes('INSERT INTO consents')));
 });
 
 test('create: rejects honeypot, fast submission and bad phone', async () => {

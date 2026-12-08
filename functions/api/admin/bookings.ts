@@ -32,7 +32,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   const rows = await env.DB.prepare(
     `SELECT id, service, service_item, scheduled_at, duration_minutes, status, price_pen,
             payment_status, payment_reference, customer_name, customer_phone_e164, customer_email,
-            notes, created_at
+            notes, marketing_opt_in, created_at
      FROM appointments WHERE scheduled_at >= ?1 AND scheduled_at < ?2
      ORDER BY scheduled_at ASC LIMIT 500`,
   ).bind(from, to + 'T99').all<Row>();

@@ -89,6 +89,10 @@ const manual = BOOKING_PAYMENT.mode === 'manual';
             <input type="checkbox" id="bk-privacy" required />
             <span>Acepto la <a href="/privacidad/" target="_blank">política de privacidad</a> y el uso de mis datos para gestionar la cita.</span>
           </label>
+          <label class="bk-check">
+            <input type="checkbox" id="bk-marketing" />
+            <span>Quiero recibir ofertas y novedades del estudio por WhatsApp o correo (opcional).</span>
+          </label>
           <div id="bk-turnstile" class="bk-turnstile"></div>
         </section>
 
@@ -374,6 +378,7 @@ const manual = BOOKING_PAYMENT.mode === 'manual';
             email: ($('bk-email') as HTMLInputElement).value.trim(),
             notes: ($('bk-notes') as HTMLTextAreaElement).value.trim(),
             website: ($('bk-website') as HTMLInputElement).value,
+            marketingOptIn: ($('bk-marketing') as HTMLInputElement).checked,
             startedAt: Number(($('bk-started') as HTMLInputElement).value) || 0,
             turnstileToken: token,
           }),

@@ -144,7 +144,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
             <span class="admin__status">${badge(r.status, r.payment_status)}</span>
           </div>
           <p class="admin__service">${r.service_item} <span>(S/ ${r.price_pen})</span></p>
-          <p class="admin__client">${r.customer_name} · <a href="https://wa.me/${(r.customer_phone_e164 || '').replace('+', '')}" target="_blank" rel="noopener">${r.customer_phone_e164}</a>${r.customer_email ? ' · <a href="mailto:' + r.customer_email + '">' + r.customer_email + '</a>' : ''}</p>
+          <p class="admin__client">${r.customer_name} · <a href="https://wa.me/${(r.customer_phone_e164 || '').replace('+', '')}" target="_blank" rel="noopener">${r.customer_phone_e164}</a>${r.customer_email ? ' · <a href="mailto:' + r.customer_email + '">' + r.customer_email + '</a>' : ''}${r.marketing_opt_in === 1 || r.marketing_opt_in === '1' ? ' · <span class="admin__marketing">Marketing ✓</span>' : ''}</p>
           ${r.notes ? `<p class="admin__notes">${r.notes}</p>` : ''}
         `;
         const bar = document.createElement('div');
@@ -231,6 +231,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     .admin__actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.7rem; }
     .admin__actions button { padding: 0.42rem 0.9rem; border-radius: 999px; border: 1px solid #7a4d76; background: #fff; color: #7a4d76; font-family: "Inter", -apple-system, sans-serif; font-size: 0.82rem; font-weight: 500; cursor: pointer; }
     .admin__actions button:hover { background: #f6eef7; }
+    .admin__marketing { font-size: 0.72rem; background: #eef5ee; color: #3f6b3f; padding: 0.1rem 0.5rem; border-radius: 999px; margin-left: 0.35rem; }
   </style>
 
   <style is:global>
