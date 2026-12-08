@@ -6,6 +6,10 @@ Manicura, pedicura, maquillaje profesional y diseño de cejas en Piura, Perú.
 **Location:** Piura, Perú  
 **Contact:** +51 986 448 568 | noemi.parrales@hotmail.com
 
+## Customer Intelligence
+
+First-party tracking, consent and retargeting infrastructure. Architecture, schema, event taxonomy and deployment steps: [docs/customer-intelligence/](docs/customer-intelligence/README.md).
+
 ## Development
 
 ```bash

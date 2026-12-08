@@ -1,0 +1,110 @@
+---
+// Spanish consent banner. Shows once; choices stored in localStorage and broadcast via 'ci:consent'.
+---
+
+<div id="ci-consent" class="ci-consent" hidden>
+  <div class="ci-consent__panel" role="dialog" aria-modal="false" aria-labelledby="ci-consent-title">
+    <div class="ci-consent__text">
+      <h2 id="ci-consent-title">Tu privacidad</h2>
+      <p>
+        Usamos medición propia para entender qué páginas y servicios te interesan.
+        Solo activamos medición publicitaria si nos das permiso.
+        <a href="/privacidad/">Política de privacidad</a>
+      </p>
+      <div class="ci-consent__options" hidden>
+        <label><input type="checkbox" id="ci-opt-analytics" /> Medición y mejora del sitio</label>
+        <label><input type="checkbox" id="ci-opt-marketing" /> Publicidad y retargeting</label>
+      </div>
+    </div>
+    <div class="ci-consent__actions">
+      <button type="button" class="ci-consent__btn ci-consent__btn--ghost" id="ci-configure">Configurar</button>
+      <button type="button" class="ci-consent__btn ci-consent__btn--ghost" id="ci-reject">Solo lo necesario</button>
+      <button type="button" class="ci-consent__btn ci-consent__btn--primary" id="ci-accept">Aceptar todo</button>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var KEY = 'ci_consent_v1';
+    var VERSION = '2026-12-03';
+    var banner = document.getElementById('ci-consent');
+    if (!banner) return;
+    var stored = null;
+    try { stored = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
+    if (stored) return;
+    banner.hidden = false;
+
+    var options = banner.querySelector('.ci-consent__options');
+    var optAnalytics = document.getElementById('ci-opt-analytics');
+    var optMarketing = document.getElementById('ci-opt-marketing');
+
+    function save(analytics, marketing) {
+      var record = { analytics: !!analytics, marketing: !!marketing, ts: new Date().toISOString(), version: VERSION };
+      try { localStorage.setItem(KEY, JSON.stringify(record)); } catch (e) { /* ignore */ }
+      banner.hidden = true;
+      window.dispatchEvent(new CustomEvent('ci:consent', { detail: record }));
+    }
+
+    document.getElementById('ci-accept').addEventListener('click', function () { save(true, true); });
+    document.getElementById('ci-reject').addEventListener('click', function () { save(false, false); });
+    document.getElementById('ci-configure').addEventListener('click', function () {
+      options.hidden = !options.hidden;
+      if (!options.hidden) { optAnalytics.checked = false; optMarketing.checked = false; }
+    });
+    options.addEventListener('change', function () {
+      if (optMarketing.checked && !optAnalytics.checked) optAnalytics.checked = true;
+      save(optAnalytics.checked, optMarketing.checked);
+    });
+  })();
+</script>
+
+<style>
+  .ci-consent[hidden] { display: none; }
+  .ci-consent {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 300;
+    padding: 1rem;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .ci-consent__panel {
+    pointer-events: auto;
+    max-width: 760px;
+    width: 100%;
+    background: #fbf7fb;
+    color: #2c2c2c;
+    border: 1px solid #e6d9e6;
+    border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(44, 44, 44, 0.18);
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+  .ci-consent__text { flex: 1 1 340px; }
+  .ci-consent__text h2 { margin: 0 0 0.35rem; font-size: 1rem; }
+  .ci-consent__text p { margin: 0; color: #6b5568; }
+  .ci-consent__text a { color: #7a4d76; text-decoration: underline; }
+  .ci-consent__options { margin-top: 0.6rem; display: grid; gap: 0.3rem; }
+  .ci-consent__options label { display: flex; gap: 0.45rem; align-items: center; }
+  .ci-consent__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .ci-consent__btn {
+    border-radius: 999px;
+    padding: 0.55rem 1rem;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #7a4d76;
+  }
+  .ci-consent__btn--primary { background: #7a4d76; color: white; }
+  .ci-consent__btn--ghost { background: transparent; color: #7a4d76; }
+</style>

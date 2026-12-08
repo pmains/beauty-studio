@@ -1,0 +1,102 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+---
+
+<BaseLayout
+  title="Política de Privacidad | Noemi Parrales Beauty Studio"
+  description="Política de privacidad y tratamiento de datos personales de Noemi Parrales Beauty Studio, Piura, Perú."
+>
+  <Header />
+  <main class="privacy">
+    <div class="privacy__container">
+      <h1>Política de Privacidad</h1>
+      <p class="privacy__meta">Última actualización: 3 de diciembre de 2026</p>
+
+      <h2>1. Responsable del tratamiento</h2>
+      <p>
+        Noemi Parrales Beauty Studio, con atención en Urb. El Bosque, Castilla — Piura, Perú.
+        Correo de contacto: <a href="mailto:noemi.parrales@hotmail.com">noemi.parrales@hotmail.com</a>.
+        Teléfono / WhatsApp: +51 986 448 568.
+      </p>
+
+      <h2>2. Qué datos recogemos</h2>
+      <ul>
+        <li><strong>Datos de navegación:</strong> páginas y servicios que visitas, origen de la visita (por ejemplo, campañas con parámetros UTM), tipo de dispositivo y preferencia de idioma. Se asocian a un identificador seudónimo aleatorio, no a tu nombre.</li>
+        <li><strong>Datos que nos proporcionas voluntariamente</strong> al escribirnos por WhatsApp, correo o teléfono: nombre, número de contacto y el contenido de tu mensaje, para atender tu reserva.</li>
+        <li><strong>Preferencias de privacidad:</strong> tu decisión sobre medición y publicidad, con fecha, para respetarla.</li>
+      </ul>
+
+      <h2>3. Finalidades</h2>
+      <ul>
+        <li>Atender reservas y consultas sobre nuestros servicios.</li>
+        <li>Medir y mejorar el sitio web (páginas más visitadas, servicios de interés).</li>
+        <li>Solo con tu consentimiento: medición publicitaria y retargeting en plataformas como Meta, Google o TikTok.</li>
+      </ul>
+
+      <h2>4. Consentimiento y control</h2>
+      <p>
+        La medición no esencial solo se activa si la aceptas en el aviso de privacidad.
+        Puedes cambiar o retirar tu consentimiento en cualquier momento borrando los datos del sitio
+        en tu navegador o escribiéndonos; al retirarlo, dejamos de enviar eventos publicitarios.
+      </p>
+
+      <h2>5. Cookies y almacenamiento local</h2>
+      <p>
+        Usamos almacenamiento técnico del navegador (localStorage/sessionStorage) para recordar tu
+        identificador seudónimo, tu sesión y tu decisión de privacidad. No usamos cookies publicitarias
+        propias. Si autorizas publicidad, podemos leer identificadores de clic de Meta/Google/TikTok
+        (por ejemplo <code>_fbp</code>, <code>_fbc</code>, <code>fbclid</code>, <code>gclid</code>) para atribuir campañas.
+      </p>
+
+      <h2>6. Encargados y transferencias</h2>
+      <p>
+        El sitio se aloja en Cloudflare (Pages/D1). Cuando la medición publicitaria está activa y
+        consentida, los eventos pueden compartirse con Meta, Google o TikTok conforme a sus propias
+        políticas. Estas transferencias internacionales se realizan con base en tu consentimiento y
+        en las garantías contractuales de cada proveedor.
+      </p>
+
+      <h2>7. Conservación</h2>
+      <p>
+        Los datos de navegación seudónimos se conservan por periodos limitados (por defecto hasta 90 días
+        para audiencias y 14 meses para reportes agregados). Los datos de clientes se conservan mientras
+        exista relación comercial y luego el tiempo exigido por ley.
+      </p>
+
+      <h2>8. Tus derechos</h2>
+      <p>
+        Conforme a la Ley N.º 29733, Ley de Protección de Datos Personales, y su reglamento, puedes
+        ejercer tus derechos de acceso, rectificación, cancelación y oposición (ARCO), así como revocar
+        tu consentimiento, escribiendo a
+        <a href="mailto:noemi.parrales@hotmail.com">noemi.parrales@hotmail.com</a>.
+        También puedes presentar reclamos ante la Autoridad Nacional de Protección de Datos Personales.
+      </p>
+
+      <h2>9. Seguridad</h2>
+      <p>
+        Aplicamos medidas razonables: acceso restringido, cifrado en tránsito y separación entre datos de
+        navegación y datos de contacto.
+      </p>
+
+      <h2>10. Cambios</h2>
+      <p>
+        Publicaremos cualquier cambio en esta página con su fecha de actualización.
+      </p>
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<style>
+  .privacy { padding: 8rem 1.5rem 4rem; background: #fbf7fb; }
+  .privacy__container { max-width: 760px; margin: 0 auto; color: #2c2c2c; line-height: 1.7; }
+  .privacy h1 { font-family: "Playfair Display", Georgia, serif; font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 0 0 0.4rem; }
+  .privacy__meta { color: #8a7a7a; font-size: 0.85rem; margin-bottom: 2rem; }
+  .privacy h2 { font-family: "Playfair Display", Georgia, serif; font-size: 1.25rem; margin: 2rem 0 0.5rem; }
+  .privacy ul { padding-left: 1.2rem; }
+  .privacy li { margin-bottom: 0.4rem; }
+  .privacy a { color: #7a4d76; }
+  .privacy code { background: #f3edf5; padding: 0.1rem 0.3rem; border-radius: 4px; }
+</style>

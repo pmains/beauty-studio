@@ -1,0 +1,535 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import studio from '@/data/services.json';
+import { BOOKING_PAYMENT, MAX_DAYS_AHEAD, addDays, limaDateString } from '../../shared/booking.ts';
+
+const today = limaDateString();
+const maxDate = addDays(today, MAX_DAYS_AHEAD);
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGlR-UvnpzicHAkM';
+const categories = studio.categories.map((c) => ({
+  slug: c.slug,
+  name: c.name,
+  items: c.services.map((s) => ({ name: s.name, price: s.price })),
+}));
+const manual = BOOKING_PAYMENT.mode === 'manual';
+---
+
+<BaseLayout
+  title="Reservar Cita | Noemi Parrales Beauty Studio"
+  description="Reserva tu cita en línea: manicura, pedicura, maquillaje, cejas y pestañas en Castilla, Piura. Elige servicio, fecha y hora."
+>
+  <Header />
+  <main class="booking">
+    <div class="booking__container">
+      <h1 class="booking__title">Reserva tu cita</h1>
+      <p class="booking__subtitle">Elige servicio, fecha y hora. Te confirmamos por WhatsApp.</p>
+
+      <form id="bk-form" class="booking__form" novalidate>
+        <section class="bk-step">
+          <h2><span>1</span> Servicio</h2>
+          <div class="bk-row">
+            <label class="bk-field">
+              <span>Categoría</span>
+              <select id="bk-category" required>
+                <option value="">Selecciona…</option>
+                {categories.map((c) => <option value={c.slug}>{c.name}</option>)}
+              </select>
+            </label>
+            <label class="bk-field">
+              <span>Servicio</span>
+              <select id="bk-item" required disabled>
+                <option value="">Elige la categoría primero</option>
+              </select>
+            </label>
+          </div>
+          <p class="bk-hint" id="bk-price"></p>
+        </section>
+
+        <section class="bk-step">
+          <h2><span>2</span> Fecha y hora</h2>
+          <div class="bk-cal-wrap">
+            <span class="bk-cal-label">Fecha</span>
+            <div class="bk-cal" id="bk-cal"></div>
+            <div class="bk-date-chosen" id="bk-date-chosen" hidden>
+              <span class="bk-date-chosen__text" id="bk-date-text"></span>
+              <button type="button" class="bk-date-change" id="bk-date-change">Cambiar fecha</button>
+            </div>
+            <p class="bk-hint">Atendemos de lunes a sábado. Domingos solo previa coordinación.</p>
+          </div>
+          <div class="bk-slots" id="bk-slots" aria-live="polite">
+            <p class="bk-hint">Selecciona un servicio para ver horarios.</p>
+          </div>
+        </section>
+
+        <section class="bk-step">
+          <h2><span>3</span> Tus datos</h2>
+          <div class="bk-row">
+            <label class="bk-field">
+              <span>Nombre completo</span>
+              <input type="text" id="bk-name" autocomplete="name" maxlength="100" required />
+            </label>
+            <label class="bk-field">
+              <span>WhatsApp / teléfono</span>
+              <input type="tel" id="bk-phone" autocomplete="tel" maxlength="30" placeholder="986 448 568" required />
+            </label>
+          </div>
+          <label class="bk-field">
+            <span>Correo (opcional)</span>
+            <input type="email" id="bk-email" autocomplete="email" maxlength="254" />
+          </label>
+          <label class="bk-field">
+            <span>Notas (opcional)</span>
+            <textarea id="bk-notes" rows="2" maxlength="500" placeholder="Alergias, referencia de diseño, etc."></textarea>
+          </label>
+          <input type="text" id="bk-website" name="website" class="bk-hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <input type="hidden" id="bk-started" value="" />
+          <label class="bk-check">
+            <input type="checkbox" id="bk-privacy" required />
+            <span>Acepto la <a href="/privacidad/" target="_blank">política de privacidad</a> y el uso de mis datos para gestionar la cita.</span>
+          </label>
+          <div id="bk-turnstile" class="bk-turnstile"></div>
+        </section>
+
+        <p class="bk-error" id="bk-error" role="alert" hidden></p>
+        <button type="submit" class="bk-submit" id="bk-submit">Confirmar reserva</button>
+      </form>
+
+      <section id="bk-success" class="bk-success" hidden>
+        <h2>¡Reserva registrada!</h2>
+        <p id="bk-success-summary"></p>
+        <p class="bk-code">Código: <strong id="bk-code"></strong></p>
+        <div id="bk-payment" class="bk-payment" hidden>
+          <h3>Reserva con adelanto por Yape</h3>
+          <p>Para asegurar tu hora, envía <strong id="bk-fee"></strong> por Yape a
+            <strong id="bk-yape-name"></strong> (<span id="bk-yape-phone"></span>) y envíanos el comprobante por WhatsApp.</p>
+          <p>Código de referencia: <strong id="bk-ref-code"></strong> · Mantenemos tu hora <strong id="bk-hold"></strong>.</p>
+          <a id="bk-wa" class="bk-submit bk-submit--wa" href="#" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
+        </div>
+        <div class="bk-success-actions">
+          <div class="bk-cal-links">
+            <span>Añadir a mi calendario:</span>
+            <a class="bk-ghost" id="bk-google" href="#" target="_blank" rel="noopener" hidden>Google</a>
+            <a class="bk-ghost" id="bk-outlook" href="#" target="_blank" rel="noopener" hidden>Outlook</a>
+            <button type="button" class="bk-ghost" id="bk-ics">Apple / .ics</button>
+          </div>
+          <button type="button" class="bk-ghost" id="bk-cancel">Cancelar mi reserva</button>
+          <a class="bk-ghost" href="/">Volver al inicio</a>
+        </div>
+      </section>
+    </div>
+  </main>
+  <Footer />
+
+  <script type="application/json" id="bk-config" set:html={JSON.stringify({ categories, siteKey, manual, today, maxDate })}></script>
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <script>
+    const CONFIG = JSON.parse((document.getElementById('bk-config') as HTMLScriptElement).textContent || '{}');
+    const CATEGORIES = CONFIG.categories;
+    const SITEKEY = CONFIG.siteKey;
+    const state = { slug: '', item: '', date: '', time: '', booking: null as null | { id: string; manageToken: string; scheduledAt: string; serviceItem: string; durationMinutes: number }, turnstileId: null as null | string };
+
+    const $ = (id: string) => document.getElementById(id) as HTMLElement;
+    const err = $('bk-error') as HTMLParagraphElement;
+
+    function showError(msg: string) { err.hidden = false; err.textContent = msg; }
+    function clearError() { err.hidden = true; err.textContent = ''; }
+
+    function fmtTime(iso: string) {
+      return new Intl.DateTimeFormat('es-PE', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Lima' }).format(new Date(iso));
+    }
+    function fmtDateLong(iso: string) {
+      return new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Lima' }).format(new Date(iso));
+    }
+
+    ($('bk-started') as HTMLInputElement).value = String(Date.now());
+    document.addEventListener('pointerdown', () => {
+      const el = $('bk-started') as HTMLInputElement;
+      if (!el.value) el.value = String(Date.now());
+    }, { once: true });
+
+    const catSel = $('bk-category') as HTMLSelectElement;
+    const itemSel = $('bk-item') as HTMLSelectElement;
+    const slotsBox = $('bk-slots');
+    const priceHint = $('bk-price');
+
+    // --- Calendario en español (el input nativo sigue el idioma del navegador) ---
+    const TODAY: string = CONFIG.today;
+    const MAXDATE: string = CONFIG.maxDate;
+    const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const WEEKDAYS_ES = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const dateKey = (y: number, m: number, d: number) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
+    const addDaysStr = (key: string, days: number) => {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+    };
+    const view = { y: Number(TODAY.slice(0, 4)), m: Number(TODAY.slice(5, 7)) - 1 };
+    // default selection: first open day (skip Sundays)
+    state.date = TODAY;
+    while (new Date(state.date + 'T12:00:00Z').getUTCDay() === 0) state.date = addDaysStr(state.date, 1);
+
+    function renderCal() {
+      const cal = document.getElementById('bk-cal') as HTMLElement;
+      cal.innerHTML = '';
+      const head = document.createElement('div'); head.className = 'bk-cal__head';
+      const prev = document.createElement('button'); prev.type = 'button'; prev.className = 'bk-cal__nav'; prev.textContent = '‹'; prev.setAttribute('aria-label', 'Mes anterior');
+      const next = document.createElement('button'); next.type = 'button'; next.className = 'bk-cal__nav'; next.textContent = '›'; next.setAttribute('aria-label', 'Mes siguiente');
+      const title = document.createElement('div'); title.className = 'bk-cal__title'; title.textContent = `${MONTHS_ES[view.m]} ${view.y}`;
+      head.append(prev, title, next); cal.appendChild(head);
+
+      const grid = document.createElement('div'); grid.className = 'bk-cal__grid';
+      for (const w of WEEKDAYS_ES) {
+        const s = document.createElement('span'); s.className = 'bk-cal__wd'; s.textContent = w; grid.appendChild(s);
+      }
+      const firstDow = new Date(Date.UTC(view.y, view.m, 1)).getUTCDay();
+      const offset = (firstDow + 6) % 7; // semana inicia lunes
+      const daysInMonth = new Date(Date.UTC(view.y, view.m + 1, 0)).getUTCDate();
+      for (let i = 0; i < offset; i += 1) { const sp = document.createElement('span'); grid.appendChild(sp); }
+      for (let d = 1; d <= daysInMonth; d += 1) {
+        const key = dateKey(view.y, view.m, d);
+        const dow = new Date(Date.UTC(view.y, view.m, d)).getUTCDay();
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'bk-cal__day'; b.textContent = String(d);
+        const disabled = key < TODAY || key > MAXDATE || dow === 0;
+        if (disabled) { b.disabled = true; b.classList.add('is-disabled'); }
+        if (dow === 0) b.title = 'Domingos: solo previa coordinación';
+        if (key === TODAY) b.classList.add('is-today');
+        if (key === state.date) b.classList.add('is-selected');
+        b.addEventListener('click', () => selectDate(key));
+        grid.appendChild(b);
+      }
+      cal.appendChild(grid);
+
+      const cur = `${view.y}-${pad2(view.m + 1)}`;
+      prev.disabled = cur <= TODAY.slice(0, 7);
+      next.disabled = cur >= MAXDATE.slice(0, 7);
+      prev.addEventListener('click', () => { view.m -= 1; if (view.m < 0) { view.m = 11; view.y -= 1; } renderCal(); });
+      next.addEventListener('click', () => { view.m += 1; if (view.m > 11) { view.m = 0; view.y += 1; } renderCal(); });
+    }
+    function selectDate(key: string) {
+      state.date = key;
+      state.time = '';
+      renderCal();
+      const cal = document.getElementById('bk-cal') as HTMLElement;
+      const chosen = document.getElementById('bk-date-chosen') as HTMLElement;
+      const text = document.getElementById('bk-date-text') as HTMLElement;
+      text.textContent = fmtDateLong(key + 'T12:00:00-05:00');
+      cal.hidden = true;
+      chosen.hidden = false;
+      loadSlots();
+    }
+    document.getElementById('bk-date-change')?.addEventListener('click', () => {
+      (document.getElementById('bk-cal') as HTMLElement).hidden = false;
+      (document.getElementById('bk-date-chosen') as HTMLElement).hidden = true;
+    });
+    renderCal();
+
+    catSel.addEventListener('change', () => {
+      state.slug = catSel.value; state.item = ''; state.time = '';
+      itemSel.innerHTML = '<option value="">Selecciona…</option>';
+      const cat = CATEGORIES.find((c: { slug: string }) => c.slug === state.slug);
+      if (!cat) { itemSel.disabled = true; priceHint.textContent = ''; renderSlotsHint('Selecciona un servicio para ver horarios.'); return; }
+      for (const it of cat.items) {
+        const o = document.createElement('option'); o.value = it.name;
+        o.textContent = `${it.name} — S/ ${it.price}`;
+        itemSel.appendChild(o);
+      }
+      itemSel.disabled = false;
+      priceHint.textContent = '';
+      if (state.date) loadSlots(); else renderSlotsHint('Elige una fecha para ver los horarios.');
+    });
+
+    itemSel.addEventListener('change', () => {
+      state.item = itemSel.value; state.time = '';
+      const cat = CATEGORIES.find((c: { slug: string }) => c.slug === state.slug);
+      const it = cat?.items.find((i: { name: string }) => i.name === state.item);
+      priceHint.textContent = it ? `Precio del servicio: S/ ${it.price}. El adelanto no se descuenta del precio final salvo que se indique.` : '';
+      loadSlots();
+    });
+
+
+    function renderSlotsHint(msg: string) { slotsBox.innerHTML = ''; const p = document.createElement('p'); p.className = 'bk-hint'; p.textContent = msg; slotsBox.appendChild(p); }
+
+    async function loadSlots() {
+      if (!state.date) { renderSlotsHint('Elige una fecha para ver los horarios.'); return; }
+      renderSlotsHint('Cargando horarios…');
+      try {
+        const qs = new URLSearchParams({ date: state.date });
+        if (state.slug) qs.set('service', state.slug);
+        if (state.item) qs.set('item', state.item);
+        const res = await fetch('/api/booking/slots?' + qs.toString());
+        if (!res.ok) { renderSlotsHint('No pudimos cargar los horarios. Intenta de nuevo.'); return; }
+        const data = await res.json();
+        slotsBox.innerHTML = '';
+        if (data.blocked) { renderSlotsHint('Ese día no hay atención. Elige otra fecha.'); return; }
+        if (!data.slots || data.slots.length === 0) { renderSlotsHint('No hay horarios disponibles ese día. Prueba otra fecha.'); return; }
+        const slots = data.slots as string[];
+        const limaHour = (iso: string) => (new Date(iso).getUTCHours() + 19) % 24; // UTC-5
+        const groups: Array<{ label: string; items: string[] }> = [
+          { label: 'Mañana', items: slots.filter((s) => limaHour(s) < 12) },
+          { label: 'Tarde', items: slots.filter((s) => limaHour(s) >= 12) },
+        ];
+        const pick = (b: HTMLButtonElement, iso: string) => {
+          slotsBox.querySelectorAll('.bk-slot').forEach((x) => x.classList.remove('is-selected'));
+          b.classList.add('is-selected');
+          state.time = iso;
+        };
+        const heading = document.createElement('p');
+        heading.className = 'bk-slots-date';
+        heading.textContent = 'Horarios para ' + fmtDateLong(state.date + 'T12:00:00-05:00');
+        slotsBox.appendChild(heading);
+        if (!state.slug) {
+          const note = document.createElement('p');
+          note.className = 'bk-hint';
+          note.textContent = 'Vista referencial (1 hora). Al elegir tu servicio, los horarios se ajustan automáticamente a su duración.';
+          slotsBox.appendChild(note);
+        }
+        for (const group of groups) {
+          if (group.items.length === 0) continue;
+          const wrap = document.createElement('div'); wrap.className = 'bk-slot-group';
+          const h = document.createElement('h3'); h.textContent = group.label;
+          const grid = document.createElement('div'); grid.className = 'bk-slot-grid';
+          for (const iso of group.items) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'bk-slot'; b.textContent = fmtTime(iso);
+            b.addEventListener('click', () => pick(b, iso));
+            grid.appendChild(b);
+          }
+          wrap.appendChild(h); wrap.appendChild(grid); slotsBox.appendChild(wrap);
+        }
+      } catch { renderSlotsHint('No pudimos cargar los horarios. Intenta de nuevo.'); }
+    }
+
+    function ensureTurnstile() {
+      const w = window as unknown as { turnstile?: { render: (el: string, opts: Record<string, unknown>) => string } };
+      if (!w.turnstile || state.turnstileId) return;
+      state.turnstileId = w.turnstile.render('#bk-turnstile', { sitekey: SITEKEY, language: 'es', theme: 'light' });
+    }
+    setTimeout(ensureTurnstile, 1500);
+    window.addEventListener('load', ensureTurnstile);
+
+    $('bk-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError();
+      if (!state.slug || !state.item) return showError('Elige un servicio.');
+      if (!state.time) return showError('Elige un horario.');
+      const name = ($('bk-name') as HTMLInputElement).value.trim();
+      const phone = ($('bk-phone') as HTMLInputElement).value.trim();
+      if (name.length < 2) return showError('Escribe tu nombre.');
+      if (phone.length < 6) return showError('Escribe tu número de WhatsApp.');
+      if (!($('bk-privacy') as HTMLInputElement).checked) return showError('Acepta la política de privacidad para continuar.');
+
+      const w = window as unknown as { turnstile?: { getResponse: (id: string) => string | undefined; reset: (id: string) => void } };
+      let token: string | undefined;
+      try { token = state.turnstileId ? w.turnstile?.getResponse(state.turnstileId) : undefined; } catch { token = undefined; }
+
+      const btn = $('bk-submit') as HTMLButtonElement;
+      btn.disabled = true; btn.textContent = 'Reservando…';
+      try {
+        const res = await fetch('/api/booking/create', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            service: state.slug, serviceItem: state.item, date: state.date, time: state.time,
+            name, phone,
+            email: ($('bk-email') as HTMLInputElement).value.trim(),
+            notes: ($('bk-notes') as HTMLTextAreaElement).value.trim(),
+            website: ($('bk-website') as HTMLInputElement).value,
+            startedAt: Number(($('bk-started') as HTMLInputElement).value) || 0,
+            turnstileToken: token,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const map: Record<string, string> = {
+            slot_taken: 'Ese horario acaba de ocuparse. Elige otro.',
+            captcha: 'No pudimos verificar que eres una persona. Recarga la página e intenta de nuevo.',
+            captcha_unavailable: 'La verificación no está disponible en este momento.',
+            rate_limited: 'Demasiados intentos. Espera unos minutos o escríbenos por WhatsApp.',
+            bad_phone: 'Revisa tu número de teléfono.',
+            bad_email: 'Revisa tu correo.',
+            closed: 'Ese día no hay atención.',
+          };
+          showError(map[data.error] || 'No pudimos completar la reserva. Intenta de nuevo o escríbenos por WhatsApp.');
+          if (state.turnstileId) w.turnstile?.reset(state.turnstileId);
+          return;
+        }
+        state.booking = data.booking;
+        try { sessionStorage.setItem('bk_' + data.booking.id, data.booking.manageToken); } catch { /* ignore */ }
+
+        ($('bk-form') as HTMLFormElement).hidden = true;
+        const ok = $('bk-success'); ok.hidden = false;
+        $('bk-success-summary').textContent = `${data.booking.serviceItem} · ${fmtDateLong(data.booking.scheduledAt)} · ${fmtTime(data.booking.scheduledAt)}`;
+        $('bk-code').textContent = data.booking.id.slice(0, 8).toUpperCase();
+
+        // Calendar options: Google / Outlook deep links + .ics download below
+        const calStart = new Date(data.booking.scheduledAt);
+        const calEnd = new Date(calStart.getTime() + data.booking.durationMinutes * 60000);
+        const gcalFmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+        const calTitle = `${data.booking.serviceItem} — Noemi Parrales Beauty Studio`;
+        const calDetails = `Reserva ${data.booking.id.slice(0, 8).toUpperCase()}. Reserva por WhatsApp: https://wa.me/51986448568`;
+        const calLoc = 'Urb. El Bosque, Castilla — Piura';
+        const gcal = $('bk-google') as HTMLAnchorElement;
+        gcal.href = `https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=America%2FLima&text=${encodeURIComponent(calTitle)}&dates=${gcalFmt(calStart)}/${gcalFmt(calEnd)}&details=${encodeURIComponent(calDetails)}&location=${encodeURIComponent(calLoc)}`;
+        gcal.hidden = false;
+        const outlook = $('bk-outlook') as HTMLAnchorElement;
+        outlook.href = `https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject=${encodeURIComponent(calTitle)}&startdt=${encodeURIComponent(calStart.toISOString())}&enddt=${encodeURIComponent(calEnd.toISOString())}&body=${encodeURIComponent(calDetails)}&location=${encodeURIComponent(calLoc)}`;
+        outlook.hidden = false;
+
+        if (data.payment) {
+          const pay = $('bk-payment'); pay.hidden = false;
+          $('bk-fee').textContent = `S/ ${data.payment.feePen}`;
+          $('bk-yape-name').textContent = data.payment.yapeName;
+          $('bk-yape-phone').textContent = data.payment.yapePhoneDisplay;
+          $('bk-ref-code').textContent = data.booking.id.slice(0, 8).toUpperCase();
+          $('bk-hold').textContent = `${Math.round(data.payment.holdMinutes / 60)} horas`;
+          ($('bk-wa') as HTMLAnchorElement).href = data.payment.whatsappProofUrl;
+        }
+        ok.scrollIntoView({ behavior: 'smooth' });
+      } catch {
+        showError('No pudimos completar la reserva. Revisa tu conexión e intenta de nuevo.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Confirmar reserva';
+      }
+    });
+
+    $('bk-ics').addEventListener('click', () => {
+      if (!state.booking) return;
+      const start = new Date(state.booking.scheduledAt);
+      const end = new Date(start.getTime() + state.booking.durationMinutes * 60000);
+      const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Noemi Parrales//Booking//ES','BEGIN:VEVENT',
+        `UID:${state.booking.id}@noemiparralesbeautystudio.com`,
+        `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`,
+        `SUMMARY:${state.booking.serviceItem} — Noemi Parrales Beauty Studio`,
+        'LOCATION:Urb. El Bosque, Castilla — Piura',
+        'END:VEVENT','END:VCALENDAR'].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'cita-noemi.ics'; a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    $('bk-cancel').addEventListener('click', async () => {
+      if (!state.booking) return;
+      const token = sessionStorage.getItem('bk_' + state.booking.id);
+      if (!token) { alert('No encontramos tu código de gestión. Escríbenos por WhatsApp para cancelar.'); return; }
+      if (!confirm('¿Cancelar tu reserva?')) return;
+      const res = await fetch('/api/booking/cancel', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: state.booking.id, token }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        alert(data.refundManual ? 'Reserva cancelada. Coordinamos la devolución del adelanto por WhatsApp.' : 'Reserva cancelada.');
+        location.reload();
+      } else {
+        alert('No pudimos cancelar la reserva. Escríbenos por WhatsApp.');
+      }
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .booking { padding: 8rem 1.5rem 5rem; background: #fbf7fb; min-height: 100vh; }
+  .booking__container { max-width: 720px; margin: 0 auto; color: #2c2c2c; }
+  .booking__title { font-family: "Playfair Display", Georgia, serif; font-size: clamp(1.9rem, 4vw, 2.6rem); margin: 0 0 0.4rem; text-align: center; }
+  .booking__subtitle { text-align: center; color: #8a7290; margin-bottom: 2.2rem; }
+  .bk-step { background: white; border: 1px solid #eadfea; border-radius: 16px; padding: 1.4rem 1.5rem; margin-bottom: 1.2rem; }
+  .bk-step h2 { font-size: 1rem; margin: 0 0 1rem; display: flex; align-items: center; gap: 0.6rem; }
+  .bk-step h2 span { background: #7a4d76; color: white; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; }
+  .bk-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 560px) { .bk-row { grid-template-columns: 1fr; } }
+  .bk-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.9rem; font-size: 0.9rem; }
+  .bk-field span { font-weight: 500; color: #6b5568; }
+  .bk-field input, .bk-field select, .bk-field textarea {
+    padding: 0.65rem 0.8rem; border: 1px solid #e0d2e0; border-radius: 10px; font: inherit; background: #fff;
+  }
+  .bk-field input:focus, .bk-field select:focus, .bk-field textarea:focus { outline: 2px solid #7a4d7633; border-color: #7a4d76; }
+  .bk-field--date { max-width: 260px; }
+  .bk-hint { color: #8a7a7a; font-size: 0.88rem; }
+  .bk-check { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.85rem; color: #6b5568; margin: 0.4rem 0 0.8rem; }
+  .bk-check a { color: #7a4d76; }
+  .bk-hp { position: absolute; left: -9999px; opacity: 0; height: 0; width: 0; }
+  .bk-turnstile { margin: 0.4rem 0 0.8rem; min-height: 65px; }
+  .bk-error { background: #fdecec; border: 1px solid #f5c2c2; color: #a33; padding: 0.7rem 0.9rem; border-radius: 10px; font-size: 0.9rem; }
+  .bk-submit { display: inline-block; box-sizing: border-box; width: 100%; max-width: 100%; text-align: center; background: #7a4d76; color: white; border: 0; border-radius: 999px; padding: 0.85rem 1.4rem; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .bk-submit:disabled { opacity: 0.6; cursor: wait; }
+  .bk-submit--wa { background: #25d366; margin: 0.6rem 0; }
+  .bk-success { background: white; border: 1px solid #eadfea; border-radius: 16px; padding: 1.6rem; }
+  .bk-success h2 { font-family: "Playfair Display", Georgia, serif; margin: 0 0 0.6rem; }
+  .bk-code { color: #6b5568; }
+  .bk-payment { background: #f8f1f8; border: 1px dashed #cbb3cb; border-radius: 12px; padding: 1rem 1.1rem; margin: 1rem 0; }
+  .bk-payment h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+  .bk-success-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+  .bk-cal-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+  .bk-cal-links > span { font-size: 0.85rem; color: #6b5568; margin-right: 0.15rem; }
+  .bk-ghost { background: transparent; border: 1px solid #7a4d76; color: #7a4d76; border-radius: 999px; padding: 0.6rem 1.1rem; font: inherit; cursor: pointer; text-decoration: none; font-size: 0.9rem; }
+  .booking__form[hidden] { display: none; }
+</style>
+
+<style is:global>
+  /* Dynamically rendered slot buttons need unscoped styles. */
+  .bk-slot-group + .bk-slot-group { margin-top: 1.2rem; }
+  .bk-slot-group h3 {
+    font-family: "Inter", -apple-system, sans-serif;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #9e7a9e;
+    font-weight: 600;
+    margin: 0 0 0.55rem;
+  }
+  .bk-slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 0.6rem; }
+  .bk-slot {
+    min-height: 44px;
+    padding: 0.7rem 0.5rem;
+    border: 1px solid #e0d2e0;
+    background: #fff;
+    border-radius: 10px;
+    font-family: "Inter", -apple-system, sans-serif;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: #4a3550;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .bk-slot:hover { border-color: #9e7a9e; background: #f9f4fa; }
+  .bk-slot.is-selected { background: #7a4d76; border-color: #7a4d76; color: #fff; }
+  .bk-hint { color: #8a7290; font-size: 0.88rem; }
+
+  /* Spanish date picker */
+  .bk-cal-wrap { margin-bottom: 1rem; }
+  .bk-cal-label { display: block; font-size: 0.9rem; font-weight: 500; color: #6b5568; margin-bottom: 0.45rem; }
+  .bk-cal { border: 1px solid #eadfea; border-radius: 14px; padding: 0.9rem; background: #fff; max-width: 360px; }
+  .bk-cal__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+  .bk-cal__title { font-family: "Playfair Display", Georgia, serif; font-size: 1.05rem; color: #3d2b3d; text-transform: capitalize; }
+  .bk-cal__nav {
+    width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid #e0d2e0;
+    background: #fff; color: #7a4d76; cursor: pointer; font-size: 1.1rem; line-height: 1;
+  }
+  .bk-cal__nav:hover:not(:disabled) { background: #f6eef7; }
+  .bk-cal__nav:disabled { opacity: 0.35; cursor: default; }
+  .bk-cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.3rem; }
+  .bk-cal__wd {
+    font-family: "Inter", -apple-system, sans-serif; font-size: 0.66rem; text-transform: uppercase;
+    letter-spacing: 0.08em; color: #9e7a9e; text-align: center; padding: 0.2rem 0;
+  }
+  .bk-cal__day {
+    aspect-ratio: 1; border: 1px solid transparent; border-radius: 10px; background: transparent;
+    font-family: "Inter", -apple-system, sans-serif; font-size: 0.9rem; color: #4a3550; cursor: pointer;
+  }
+  .bk-cal__day:hover:not(:disabled) { background: #f6eef7; }
+  .bk-cal__day.is-today { border-color: #cbb3cb; }
+  .bk-cal__day.is-selected { background: #7a4d76; border-color: #7a4d76; color: #fff; font-weight: 600; }
+  .bk-cal__day.is-disabled { color: #cfc2cf; cursor: default; }
+
+  .bk-slots-date { font-family: "Playfair Display", Georgia, serif; font-size: 1rem; color: #3d2b3d; margin: 0 0 0.7rem; }
+  .bk-cal[hidden] { display: none; }
+  .bk-date-chosen { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; padding: 0.6rem 0.9rem; border: 1px solid #eadfea; border-radius: 12px; background: #fbf7fb; max-width: 360px; }
+  .bk-date-chosen[hidden] { display: none; }
+  .bk-date-chosen__text { font-family: "Inter", -apple-system, sans-serif; font-size: 0.95rem; font-weight: 500; color: #3d2b3d; }
+  .bk-date-change { border: 1px solid #7a4d76; background: #fff; color: #7a4d76; border-radius: 999px; padding: 0.3rem 0.8rem; font-family: "Inter", -apple-system, sans-serif; font-size: 0.8rem; cursor: pointer; }
+</style>

@@ -1,14 +1,20 @@
 ---
+import Analytics from '@/components/Analytics.astro';
+import '@/styles/global.css';
+
 export interface Props {
   title?: string;
   description?: string;
   image?: string;
+  /** Set false for private pages: no consent banner, no first-party tracker. */
+  tracking?: boolean;
 }
 
 const {
   title = "Noemi Parrales Beauty Studio | Manicura, Pedicura y Maquillaje en Piura",
   description = "Manicura, pedicura, maquillaje profesional, diseño de cejas y pestañas en Castilla, Piura. Studio en casa con cita previa. Reserva por WhatsApp.",
-  image = "/images/noemi-banner.png"
+  image = "/images/noemi-banner.png",
+  tracking = true,
 } = Astro.props;
 
 const canonical = "https://noemiparralesbeautystudio.com";
@@ -83,5 +89,6 @@ const siteName = "Noemi Parrales Beauty Studio";
   </head>
   <body>
     <slot />
+    {tracking && <Analytics />}
   </body>
 </html>

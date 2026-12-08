@@ -1,0 +1,44 @@
+# Copy to .dev.vars for local development (never commit real values).
+# Cloudflare Pages -> Settings -> Environment variables for production.
+
+# Event API bearer token for server-side conversions and /admin (generate: openssl rand -hex 32)
+EVENT_API_TOKEN=
+
+# Cloudflare Turnstile. Dev test secret always passes; production secret from the Turnstile widget settings.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+# Only for local dev without network access to Turnstile; NEVER set in production.
+TURNSTILE_BYPASS=false
+
+# Salt for hashing customer/booking IPs
+IP_PEPPER=
+
+# Meta Conversions API (Phase 3). Leave META_CAPI_ENABLED unset/false to disable all forwarding.
+META_CAPI_ENABLED=false
+META_PIXEL_ID=
+META_CAPI_TOKEN=
+META_TEST_EVENT_CODE=
+
+# Optional extra allowed origin (e.g. https://preview.example.com)
+ALLOWED_ORIGIN=
+
+# Booking email notifications. Provider chain: webhook (Windows relay),smtp,resend.
+# NOTIFY_PROVIDER=webhook
+# NOTIFY_WEBHOOK_URL=https://mail-relay.orationmail.com/send
+# NOTIFY_WEBHOOK_SECRET=
+# --- or direct SMTP (needs nodejs_compat) ---
+# NOTIFY_PROVIDER=smtp
+# SMTP_HOST=smtp.privateemail.com
+# SMTP_PORT=587
+# SMTP_USER=citas@noemiparralesbeautystudio.com
+# SMTP_PASS=
+# Leave NOTIFY_API_KEY empty to disable email.
+NOTIFY_API_KEY=
+NOTIFY_EMAILS=noemi.parrales@hotmail.com,peter.mains@gmail.com
+NOTIFY_FROM=Noemi Parrales Beauty Studio <citas@noemiparralesbeautystudio.com>
+ADMIN_APP_URL=https://noemiparralesbeautystudio.com
+
+# Admin panel login (human password). Hash preferred: sha256 hex of the password.
+ADMIN_PASSWORD=
+ADMIN_PASSWORD_HASH=
+# Signs the HttpOnly admin session cookie (generate: openssl rand -hex 32)
+ADMIN_SESSION_SECRET=

@@ -1,0 +1,9 @@
+name = "beauty-studio"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-05-25"
+
+# Bindings for Cloudflare Pages. Secrets live in the dashboard/wrangler secret store.
+[[d1_databases]]
+binding = "DB"
+database_name = "noemi-ci"
+database_id = "f88dc120-0855-4b4f-8245-0e14f5c6ea8d"

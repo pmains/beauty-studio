@@ -1,0 +1,9 @@
+{
+  "name": "noemi-mail-relay",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "HMAC-verified SMTP relay for booking notifications",
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": { "nodemailer": "^6.9.16" }
+}

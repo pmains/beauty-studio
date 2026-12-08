@@ -1,0 +1,10 @@
+---
+// Loads the first-party tracker and the consent banner. No third-party scripts.
+import ConsentBanner from './ConsentBanner.astro';
+---
+
+<script>
+  import '../scripts/tracker.ts';
+</script>
+
+<ConsentBanner />

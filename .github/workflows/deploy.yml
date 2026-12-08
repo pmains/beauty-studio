@@ -22,10 +22,12 @@ jobs:
 
       - name: Build site
         run: npm run build
+        env:
+          PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAGlR-UvnpzicHAkM
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 7d972e4eeeef81ddd136cf4538e15b3d
-          command: pages deploy dist/ --project-name=noemi-parrales-beauty-studio --branch=main
+          command: pages deploy dist/ --project-name=beauty-studio --branch=main

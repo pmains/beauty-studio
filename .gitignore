@@ -6,6 +6,20 @@ dist
 
 # Environment
 .env
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+turnstile.env
+*.turnstile.env
+notify.env
+*.notify.env
+admin-accounts.txt
+tmp.pass
+*.pass
+# OpenClaw workspace artifacts
+DREAMS.md
+memory/
+media/
 
 # OS
 .DS_Store

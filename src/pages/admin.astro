@@ -1,0 +1,262 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Agenda — Noemi Parrales Beauty Studio" description="Panel de reservas." tracking={false}>
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <main class="admin">
+    <div class="admin__container">
+      <div class="admin__header">
+        <h1>Agenda de reservas</h1>
+        <div id="admin-session" class="admin__session" hidden>
+          <span id="admin-who"></span>
+          <button type="button" id="admin-logout" class="admin__session-btn">Salir</button>
+        </div>
+      </div>
+
+      <div id="admin-login" class="admin__login">
+        <form id="admin-login-form" class="admin__login-card">
+          <h2>Iniciar sesión</h2>
+          <label class="admin__login-field">
+            <span>Correo</span>
+            <input type="text" id="admin-user" autocomplete="username" placeholder="tucorreo@ejemplo.com" />
+          </label>
+          <label class="admin__login-field">
+            <span>Contraseña</span>
+            <input type="password" id="admin-pass" autocomplete="current-password" />
+          </label>
+          <button type="submit" class="admin__login-btn">Entrar</button>
+          <p class="admin__hint-inline">Acceso privado del estudio.</p>
+        </form>
+      </div>
+
+      <div id="admin-panel" hidden>
+        <div class="admin__bar admin__filters">
+          <label>Desde <input type="date" id="admin-from" /></label>
+          <label>Hasta <input type="date" id="admin-to" /></label>
+          <button type="button" id="admin-load">Cargar</button>
+        </div>
+        <p id="admin-msg" class="admin__msg" hidden></p>
+        <div id="admin-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const loginBox = document.getElementById('admin-login') as HTMLDivElement;
+    const sessionBox = document.getElementById('admin-session') as HTMLDivElement;
+    const who = document.getElementById('admin-who') as HTMLSpanElement;
+    const panel = document.getElementById('admin-panel') as HTMLDivElement;
+    const userInput = document.getElementById('admin-user') as HTMLInputElement;
+    const passInput = document.getElementById('admin-pass') as HTMLInputElement;
+    const fromInput = document.getElementById('admin-from') as HTMLInputElement;
+    const toInput = document.getElementById('admin-to') as HTMLInputElement;
+    const msg = document.getElementById('admin-msg') as HTMLParagraphElement;
+    const listBox = document.getElementById('admin-list') as HTMLDivElement;
+
+    const today = new Date().toISOString().slice(0, 10);
+    fromInput.value = sessionStorage.getItem('admin_from') || today;
+    toInput.value = sessionStorage.getItem('admin_to') || '';
+
+    function say(text: string, isError = false) {
+      msg.hidden = false; msg.textContent = text;
+      msg.style.background = isError ? '#fdecec' : '#eef7ee';
+      msg.style.color = isError ? '#a33' : '#2d6a2d';
+    }
+
+    function fmt(iso: string) {
+      return new Intl.DateTimeFormat('es-PE', {
+        weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+        timeZone: 'America/Lima',
+      }).format(new Date(iso));
+    }
+
+    function badge(status: string, payment: string) {
+      const map: Record<string, string> = {
+        booked: 'Confirmada', pending_payment: 'Pago pendiente', attended: 'Atendida',
+        cancelled: 'Cancelada', no_show: 'No asistió',
+      };
+      return `${map[status] ?? status}${payment === 'paid' ? ' · Pagada' : ''}`;
+    }
+
+    async function login() {
+      const username = userInput.value.trim();
+      const password = passInput.value;
+      if (!username || !password) return;
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      if (!res.ok) { loginBox.querySelector('.admin__hint-inline')!.textContent = 'Correo o contraseña incorrectos.'; return; }
+      const data = await res.json().catch(() => ({}));
+      sessionStorage.setItem('admin_who', data.displayName || data.username || username);
+      passInput.value = '';
+      showPanel();
+      load();
+    }
+
+    function showPanel() {
+      loginBox.hidden = true;
+      panel.hidden = false;
+      who.textContent = sessionStorage.getItem('admin_who') || '';
+      sessionBox.hidden = false;
+    }
+
+    function showLogin() {
+      panel.hidden = true;
+      loginBox.hidden = false;
+      sessionBox.hidden = true;
+      listBox.innerHTML = '';
+      msg.hidden = true;
+    }
+
+    async function load() {
+      sessionStorage.setItem('admin_from', fromInput.value);
+      sessionStorage.setItem('admin_to', toInput.value);
+      const qs = new URLSearchParams();
+      if (fromInput.value) qs.set('from', fromInput.value);
+      if (toInput.value) qs.set('to', toInput.value);
+      const res = await fetch('/api/admin/bookings?' + qs.toString());
+      if (res.status === 401) { panel.hidden = true; loginBox.hidden = false; return; }
+      if (!res.ok) return say('No se pudo cargar la agenda.', true);
+      const data = await res.json();
+      render(data.appointments || []);
+    }
+
+    function render(rows: Array<Record<string, string>>) {
+      listBox.innerHTML = '';
+      if (rows.length === 0) { say('Sin reservas en este rango.'); return; }
+      say(`${rows.length} reserva(s).`);
+      for (const r of rows) {
+        const card = document.createElement('div');
+        card.className = 'admin__card';
+        const actions: Array<[string, string, string]> = [];
+        if (r.status === 'pending_payment') actions.push(['confirm_payment', 'Confirmar pago', 'admin__btn admin__btn--primary']);
+        if (r.status === 'booked' || r.status === 'pending_payment') {
+          actions.push(['mark_attended', 'Asistió', 'admin__btn admin__btn--ok']);
+          actions.push(['no_show', 'No asistió', 'admin__btn admin__btn--warn']);
+          actions.push(['cancel', 'Cancelar', 'admin__btn admin__btn--danger']);
+        }
+        card.innerHTML = `
+          <div class="admin__card-head">
+            <strong>${fmt(r.scheduled_at)}</strong>
+            <span class="admin__status">${badge(r.status, r.payment_status)}</span>
+          </div>
+          <p class="admin__service">${r.service_item} <span>(S/ ${r.price_pen})</span></p>
+          <p class="admin__client">${r.customer_name} · <a href="https://wa.me/${(r.customer_phone_e164 || '').replace('+', '')}" target="_blank" rel="noopener">${r.customer_phone_e164}</a></p>
+          ${r.notes ? `<p class="admin__notes">${r.notes}</p>` : ''}
+        `;
+        const bar = document.createElement('div');
+        bar.className = 'admin__actions';
+        for (const [action, label, cls] of actions) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.textContent = label; b.className = cls;
+          b.addEventListener('click', async () => {
+            let ref: string | undefined;
+            if (action === 'confirm_payment') ref = prompt('Referencia / código de operación Yape (opcional):') || undefined;
+            const res = await fetch('/api/admin/bookings', {
+              method: 'POST', headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ id: r.id, action, paymentReference: ref }),
+            });
+            if (!res.ok) return say('No se pudo actualizar la reserva.', true);
+            load();
+          });
+          bar.appendChild(b);
+        }
+        card.appendChild(bar);
+        listBox.appendChild(card);
+      }
+    }
+
+    document.getElementById('admin-login-form')!.addEventListener('submit', (e) => { e.preventDefault(); login(); });
+    document.getElementById('admin-load')!.addEventListener('click', load);
+    document.getElementById('admin-logout')!.addEventListener('click', async () => {
+      await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {});
+      sessionStorage.removeItem('admin_who');
+      showLogin();
+    });
+
+    // If a valid session cookie exists, go straight to the panel.
+    (async () => {
+      const me = await fetch('/api/admin/me');
+      if (!me.ok) { showLogin(); return; }
+      const whoData = await me.json().catch(() => ({}));
+      sessionStorage.setItem('admin_who', whoData.displayName || whoData.username || '');
+      showPanel();
+      const res = await fetch('/api/admin/bookings?' + new URLSearchParams({ from: fromInput.value }).toString());
+      if (res.ok) { const data = await res.json(); render(data.appointments || []); } else { showLogin(); }
+    })();
+  </script>
+
+  <style>
+    .admin { padding: 2rem 1.5rem 5rem; background: #faf7fb; min-height: 100vh; }
+    .admin__container { max-width: 860px; margin: 0 auto; color: #2c2c2c; }
+    .admin h1 { font-family: "Playfair Display", Georgia, serif; margin: 0 0 0.3rem; }
+    .admin__hint-inline { color: #8a7290; font-size: 0.82rem; align-self: center; }
+    .admin__login[hidden], .admin__session[hidden], #admin-panel[hidden] { display: none; }
+    .admin__login { display: flex; justify-content: center; padding: 2.5rem 0 1rem; }
+    .admin__login-card {
+      width: 100%; max-width: 380px; background: #fff; border: 1px solid #eadfea; border-radius: 16px;
+      padding: 1.7rem 1.6rem; display: flex; flex-direction: column; gap: 0.9rem; text-align: left;
+      box-shadow: 0 6px 24px rgba(61, 43, 61, 0.06);
+    }
+    .admin__login-card h2 { font-family: "Playfair Display", Georgia, serif; font-weight: 400; font-size: 1.35rem; margin: 0 0 0.2rem; color: #3d2b3d; }
+    .admin__login-field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; color: #6b5568; }
+    .admin__login-field input { width: 100%; padding: 0.65rem 0.8rem; border: 1px solid #e0d2e0; border-radius: 10px; font: inherit; background: #fff; }
+    .admin__login-field input:focus { outline: 2px solid #7a4d7633; border-color: #7a4d76; }
+    .admin__login-btn { width: 100%; background: #7a4d76; color: #fff; border: 0; border-radius: 999px; padding: 0.7rem 1rem; font: inherit; font-weight: 600; cursor: pointer; }
+    .admin__login-btn:hover { background: #6a4166; }
+    .admin__login-card .admin__hint-inline { text-align: center; margin: 0; font-size: 0.8rem; color: #8a7290; }
+    .admin__header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .admin__session { display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; color: #8a7290; }
+    .admin__session-btn {
+      border: 1px solid #cbb3cb; background: transparent; color: #6b5568; border-radius: 999px;
+      padding: 0.35rem 0.9rem; font: inherit; font-size: 0.82rem; cursor: pointer;
+    }
+    .admin__session-btn:hover { border-color: #7a4d76; color: #7a4d76; }
+    .admin__bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; margin: 1.2rem 0; }
+    .admin__bar label { display: flex; flex-direction: column; font-size: 0.8rem; gap: 0.2rem; color: #6b5568; }
+    .admin__bar input { padding: 0.5rem 0.6rem; border: 1px solid #e0d2e0; border-radius: 8px; font: inherit; }
+    .admin__bar button { padding: 0.6rem 1.1rem; border-radius: 999px; border: 0; background: #7a4d76; color: white; font: inherit; cursor: pointer; }
+    .admin__bar .admin__ghost { background: transparent; border: 1px solid #7a4d76; color: #7a4d76; }
+    .admin__msg { padding: 0.6rem 0.9rem; border-radius: 8px; font-size: 0.9rem; }
+    .admin__card { background: white; border: 1px solid #eadfea; border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 0.8rem; }
+    .admin__card-head { display: flex; justify-content: space-between; gap: 0.6rem; }
+    .admin__status { font-size: 0.8rem; background: #f3edf5; color: #6b5568; padding: 0.15rem 0.6rem; border-radius: 999px; }
+    .admin__service { margin: 0.35rem 0 0.2rem; font-weight: 500; }
+    .admin__client { margin: 0; font-size: 0.9rem; color: #6b5568; }
+    .admin__client a { color: #3f6b3f; }
+    .admin__notes { font-size: 0.85rem; color: #8a7290; margin: 0.3rem 0 0; }
+    .admin__actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.7rem; }
+    .admin__actions button { padding: 0.42rem 0.9rem; border-radius: 999px; border: 1px solid #7a4d76; background: #fff; color: #7a4d76; font-family: "Inter", -apple-system, sans-serif; font-size: 0.82rem; font-weight: 500; cursor: pointer; }
+    .admin__actions button:hover { background: #f6eef7; }
+  </style>
+
+  <style is:global>
+    /* JS-rendered nodes need unscoped styles */
+    .admin__card { background: #fff; border: 1px solid #eadfea; border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 0.8rem; }
+    .admin__card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+    .admin__card-head strong { font-size: 0.98rem; }
+    .admin__status { font-size: 0.78rem; background: #f3edf5; color: #6b5568; padding: 0.18rem 0.65rem; border-radius: 999px; white-space: nowrap; }
+    .admin__service { margin: 0.35rem 0 0.15rem; font-weight: 500; }
+    .admin__client { margin: 0; font-size: 0.9rem; color: #6b5568; }
+    .admin__client a { color: #3f6b3f; }
+    .admin__notes { font-size: 0.85rem; color: #8a7290; margin: 0.3rem 0 0; }
+    .admin__actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.75rem; }
+    .admin__btn {
+      padding: 0.42rem 0.95rem; border-radius: 999px; border: 1px solid #d8c9d8; background: #fff;
+      color: #6b5568; font-family: "Inter", -apple-system, sans-serif; font-size: 0.82rem; font-weight: 500;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s;
+    }
+    .admin__btn:hover { background: #f6eef7; }
+    .admin__btn--primary { background: #7a4d76; border-color: #7a4d76; color: #fff; }
+    .admin__btn--primary:hover { background: #6a4166; }
+    .admin__btn--ok { border-color: #3f6b3f; color: #3f6b3f; }
+    .admin__btn--ok:hover { background: #eef5ee; }
+    .admin__btn--warn { border-color: #a06a2f; color: #a06a2f; }
+    .admin__btn--warn:hover { background: #faf3e8; }
+    .admin__btn--danger { border-color: #a65151; color: #a65151; }
+    .admin__btn--danger:hover { background: #fbeeee; }
+  </style>
+</BaseLayout>
