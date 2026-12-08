@@ -15,7 +15,7 @@ export const BOOKING_PAYMENT = {
   methodsLabel: 'Yape, Plin o Sip',
   feePen: 20,
   holdMinutes: 180,
-  yapeName: 'Noemi Parrales',
+  yapeName: 'Betty Noemí Parrales',
   yapePhoneDisplay: '986 448 568',
 };
 

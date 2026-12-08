@@ -12,6 +12,7 @@ import {
 } from '../../../shared/booking.ts';
 import { findItem, hasCategory } from '../../lib/catalog.ts';
 import { json } from '../../lib/http.ts';
+import { expirePendingBookings } from '../../lib/booking-db.ts';
 
 interface Env { DB?: D1Database }
 
@@ -35,6 +36,8 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
       duration = durationFor(slug, item);
     }
   }
+
+  await expirePendingBookings(env.DB).catch(() => 0);
 
   const today = limaDateString();
   if (date < today || date > addDays(today, MAX_DAYS_AHEAD)) {

@@ -13,6 +13,7 @@ import {
 } from '../../../shared/booking.ts';
 import { normalizeEmail, normalizePhoneE164, safeEqual, sha256Hex } from '../../../shared/normalize.ts';
 import { findItem } from '../../lib/catalog.ts';
+import { expirePendingBookings } from '../../lib/booking-db.ts';
 import { clientIp, json, originAllowed } from '../../lib/http.ts';
 import { verifyTurnstile, type TurnstileEnv } from '../../lib/turnstile.ts';
 import { sendBookingNotification, type NotifyEnv } from '../../lib/notify.ts';
@@ -83,6 +84,8 @@ export const onRequestPost = async ({ request, env, waitUntil }: { request: Requ
   const email = emailRaw ? normalizeEmail(emailRaw) : null;
   if (emailRaw && !email) return json({ error: 'bad_email' }, 400);
   const notes = str(body.notes, 500);
+
+  await expirePendingBookings(env.DB).catch(() => 0);
 
   const ip = clientIp(request) ?? 'unknown';
   const ipHash = await sha256Hex(`${ip}|${env.IP_PEPPER ?? 'noemi'}`);

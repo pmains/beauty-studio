@@ -101,10 +101,10 @@ const manual = BOOKING_PAYMENT.mode === 'manual';
         <p id="bk-success-summary"></p>
         <p class="bk-code">Código: <strong id="bk-code"></strong></p>
         <div id="bk-payment" class="bk-payment" hidden>
-          <h3>Reserva con adelanto</h3>
-          <p>Para asegurar tu hora, envía <strong id="bk-fee"></strong> por <strong>Yape, Plin o Sip</strong> a
-            <strong id="bk-yape-name"></strong> (<span id="bk-yape-phone"></span>) y envíanos el comprobante por WhatsApp.</p>
-          <p>Código de referencia: <strong id="bk-ref-code"></strong> · Mantenemos tu hora <strong id="bk-hold"></strong>.</p>
+          <h3>Reserva por adelantado</h3>
+          <p>Para asegurar tu cita, abona <strong id="bk-fee"></strong> al <strong>Yape, Plin o Sip</strong> a nombre de
+            <strong id="bk-yape-name"></strong> (<span id="bk-yape-phone"></span>) y envíanos la captura de tu abono por WhatsApp.</p>
+          <p>Código de referencia: <strong id="bk-ref-code"></strong> · Sin abono no hay reserva.</p>
           <a id="bk-wa" class="bk-submit bk-submit--wa" href="#" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
         </div>
         <div class="bk-success-actions">
@@ -310,6 +310,43 @@ const manual = BOOKING_PAYMENT.mode === 'manual';
     setTimeout(ensureTurnstile, 1500);
     window.addEventListener('load', ensureTurnstile);
 
+    function renderSuccess(data: any, opts: { preview?: boolean } = {}) {
+      state.booking = data.booking;
+      if (!opts.preview) {
+        try { sessionStorage.setItem('bk_' + data.booking.id, data.booking.manageToken); } catch { /* ignore */ }
+      }
+      ($('bk-form') as HTMLFormElement).hidden = true;
+      const ok = $('bk-success'); ok.hidden = false;
+      $('bk-success-summary').textContent = `${data.booking.serviceItem} · ${fmtDateLong(data.booking.scheduledAt)} · ${fmtTime(data.booking.scheduledAt)}`;
+      $('bk-code').textContent = data.booking.id.slice(0, 8).toUpperCase();
+
+      const calStart = new Date(data.booking.scheduledAt);
+      const calEnd = new Date(calStart.getTime() + data.booking.durationMinutes * 60000);
+      const gcalFmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const calTitle = `${data.booking.serviceItem} — Noemi Parrales Beauty Studio`;
+      const calDetails = `Reserva ${data.booking.id.slice(0, 8).toUpperCase()}. Reserva por WhatsApp: https://wa.me/51986448568`;
+      const calLoc = 'Urb. El Bosque, Castilla — Piura';
+      const gcal = $('bk-google') as HTMLAnchorElement;
+      gcal.href = `https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=America%2FLima&text=${encodeURIComponent(calTitle)}&dates=${gcalFmt(calStart)}/${gcalFmt(calEnd)}&details=${encodeURIComponent(calDetails)}&location=${encodeURIComponent(calLoc)}`;
+      gcal.hidden = false;
+      const outlook = $('bk-outlook') as HTMLAnchorElement;
+      outlook.href = `https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject=${encodeURIComponent(calTitle)}&startdt=${encodeURIComponent(calStart.toISOString())}&enddt=${encodeURIComponent(calEnd.toISOString())}&body=${encodeURIComponent(calDetails)}&location=${encodeURIComponent(calLoc)}`;
+      outlook.hidden = false;
+
+      if (data.payment) {
+        const pay = $('bk-payment'); pay.hidden = false;
+        $('bk-fee').textContent = `S/ ${data.payment.feePen}`;
+        $('bk-yape-name').textContent = data.payment.yapeName;
+        $('bk-yape-phone').textContent = data.payment.yapePhoneDisplay;
+        $('bk-ref-code').textContent = data.booking.id.slice(0, 8).toUpperCase();
+        ($('bk-wa') as HTMLAnchorElement).href = data.payment.whatsappProofUrl;
+      }
+      if (opts.preview) {
+        ($('bk-cancel') as HTMLButtonElement).hidden = true;
+      }
+      ok.scrollIntoView({ behavior: 'smooth' });
+    }
+
     $('bk-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       clearError();
@@ -356,38 +393,7 @@ const manual = BOOKING_PAYMENT.mode === 'manual';
           if (state.turnstileId) w.turnstile?.reset(state.turnstileId);
           return;
         }
-        state.booking = data.booking;
-        try { sessionStorage.setItem('bk_' + data.booking.id, data.booking.manageToken); } catch { /* ignore */ }
-
-        ($('bk-form') as HTMLFormElement).hidden = true;
-        const ok = $('bk-success'); ok.hidden = false;
-        $('bk-success-summary').textContent = `${data.booking.serviceItem} · ${fmtDateLong(data.booking.scheduledAt)} · ${fmtTime(data.booking.scheduledAt)}`;
-        $('bk-code').textContent = data.booking.id.slice(0, 8).toUpperCase();
-
-        // Calendar options: Google / Outlook deep links + .ics download below
-        const calStart = new Date(data.booking.scheduledAt);
-        const calEnd = new Date(calStart.getTime() + data.booking.durationMinutes * 60000);
-        const gcalFmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-        const calTitle = `${data.booking.serviceItem} — Noemi Parrales Beauty Studio`;
-        const calDetails = `Reserva ${data.booking.id.slice(0, 8).toUpperCase()}. Reserva por WhatsApp: https://wa.me/51986448568`;
-        const calLoc = 'Urb. El Bosque, Castilla — Piura';
-        const gcal = $('bk-google') as HTMLAnchorElement;
-        gcal.href = `https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=America%2FLima&text=${encodeURIComponent(calTitle)}&dates=${gcalFmt(calStart)}/${gcalFmt(calEnd)}&details=${encodeURIComponent(calDetails)}&location=${encodeURIComponent(calLoc)}`;
-        gcal.hidden = false;
-        const outlook = $('bk-outlook') as HTMLAnchorElement;
-        outlook.href = `https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject=${encodeURIComponent(calTitle)}&startdt=${encodeURIComponent(calStart.toISOString())}&enddt=${encodeURIComponent(calEnd.toISOString())}&body=${encodeURIComponent(calDetails)}&location=${encodeURIComponent(calLoc)}`;
-        outlook.hidden = false;
-
-        if (data.payment) {
-          const pay = $('bk-payment'); pay.hidden = false;
-          $('bk-fee').textContent = `S/ ${data.payment.feePen}`;
-          $('bk-yape-name').textContent = data.payment.yapeName;
-          $('bk-yape-phone').textContent = data.payment.yapePhoneDisplay;
-          $('bk-ref-code').textContent = data.booking.id.slice(0, 8).toUpperCase();
-          $('bk-hold').textContent = `${Math.round(data.payment.holdMinutes / 60)} horas`;
-          ($('bk-wa') as HTMLAnchorElement).href = data.payment.whatsappProofUrl;
-        }
-        ok.scrollIntoView({ behavior: 'smooth' });
+        renderSuccess(data);
       } catch {
         showError('No pudimos completar la reserva. Revisa tu conexión e intenta de nuevo.');
       } finally {
@@ -429,6 +435,30 @@ const manual = BOOKING_PAYMENT.mode === 'manual';
         alert('No pudimos cancelar la reserva. Escríbenos por WhatsApp.');
       }
     });
+
+    // ---- Preview mode: render the confirmation without creating a booking ----
+    (() => {
+      const params = new URLSearchParams(location.search);
+      if (params.get('preview') !== 'success') return;
+      const d = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+      const iso = d.toISOString().slice(0, 11) + '18:30:00.000Z'; // 1:30 p.m. Lima
+      renderSuccess(
+        {
+          booking: {
+            id: 'A1B2C3D4-0000-4000-8000-000000000000', status: 'pending_payment', scheduledAt: iso,
+            service: 'cejas', serviceItem: 'Diseño + Pigmento', pricePen: 30,
+            durationMinutes: 45, manageToken: 'preview',
+          },
+          payment: {
+            mode: 'manual', method: 'mobile-wallet', methodsLabel: 'Yape, Plin o Sip',
+            feePen: 20, yapeName: 'Betty Noemí Parrales', yapePhoneDisplay: '986 448 568',
+            holdMinutes: 180, whatsappProofUrl: 'https://wa.me/51986448568',
+          },
+        },
+        { preview: true },
+      );
+      document.title = 'Vista previa — Confirmación de reserva';
+    })();
   </script>
 </BaseLayout>
 
@@ -458,7 +488,7 @@ const manual = BOOKING_PAYMENT.mode === 'manual';
   .bk-submit { display: inline-block; box-sizing: border-box; width: 100%; max-width: 100%; text-align: center; background: #7a4d76; color: white; border: 0; border-radius: 999px; padding: 0.85rem 1.4rem; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
   .bk-submit:disabled { opacity: 0.6; cursor: wait; }
   .bk-submit--wa { background: #25d366; margin: 0.6rem 0; }
-  .bk-success { background: white; border: 1px solid #eadfea; border-radius: 16px; padding: 1.6rem; }
+  .bk-success { background: white; border: 1px solid #eadfea; border-radius: 16px; padding: 1.6rem; scroll-margin-top: 120px; }
   .bk-success h2 { font-family: "Playfair Display", Georgia, serif; margin: 0 0 0.6rem; }
   .bk-code { color: #6b5568; }
   .bk-payment { background: #f8f1f8; border: 1px dashed #cbb3cb; border-radius: 12px; padding: 1rem 1.1rem; margin: 1rem 0; }

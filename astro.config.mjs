@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   site: 'https://noemiparralesbeautystudio.com',
   output: 'static',
-  integrations: [sitemap({ filter: (page) => !page.includes('/admin') })],
+  integrations: [sitemap({ filter: (page) => !page.includes('/admin') && !page.includes('/preview') })],
   build: {
     format: 'directory',
   },

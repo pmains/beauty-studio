@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /preview
 Disallow: /api/
 
 Sitemap: https://noemiparralesbeautystudio.com/sitemap-index.xml
