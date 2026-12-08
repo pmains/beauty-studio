@@ -171,13 +171,18 @@ function track(name: string, props?: Record<string, string | number | boolean>, 
   if (!consent && !opts?.force) return;
   if (!consent?.analytics && !isConsentEvent) return;
   if (queue.length >= MAX_QUEUE * 2) return;
-  queue.push({
-    eventId: uuid(),
+  const eventId = uuid();
+  const event = {
+    eventId,
     name,
     ts: new Date().toISOString(),
     page: location.pathname.slice(0, 512),
     props,
-  });
+  };
+  queue.push(event);
+  try {
+    document.dispatchEvent(new CustomEvent('ci:event', { detail: { name, props, eventId } }));
+  } catch { /* ignore */ }
   scheduleFlush();
 }
 
