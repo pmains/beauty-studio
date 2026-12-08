@@ -33,6 +33,7 @@ export interface BookingNotice {
   pricePen: number;
   customerName: string;
   customerPhone: string;
+  customerEmail?: string | null;
   notes?: string | null;
   paymentPending: boolean;
 }
@@ -83,6 +84,7 @@ export function buildNotification(env: NotifyEnv, b: BookingNotice): { subject: 
     `Fecha: ${when}`,
     `Duración: ${b.durationMinutes} min · Precio: S/ ${b.pricePen}`,
     `Cliente: ${b.customerName} — ${b.customerPhone}`,
+    b.customerEmail ? `Correo: ${b.customerEmail}` : '',
     `Estado: ${estado}`,
     `Código: ${code}`,
     b.notes ? `Notas: ${b.notes}` : '',

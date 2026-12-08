@@ -10,6 +10,7 @@ const booking = {
   pricePen: 80,
   customerName: 'Maria Perez',
   customerPhone: '+51986448568',
+  customerEmail: 'pmains@duck.com',
   notes: 'Alergia al acrílico',
   paymentPending: true,
 };
@@ -20,6 +21,7 @@ test('buildNotification: both recipients, Spanish content, Lima time', () => {
   assert.deepEqual(msg.to, ['noemi.parrales@hotmail.com', 'peter.mains@gmail.com']);
   assert.match(msg.subject, /Nueva reserva/);
   assert.match(msg.subject, /9:30 a\.m\./);
+  assert.match(msg.text, /Correo: pmains@duck\.com/);
   assert.match(msg.text, /Pago pendiente/);
   assert.match(msg.text, /https:\/\/wa\.me\/51986448568/);
   assert.match(msg.text, /26ECA1F0/);

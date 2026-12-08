@@ -155,6 +155,7 @@ export const onRequestPost = async ({ request, env, waitUntil }: { request: Requ
     pricePen: found.price,
     customerName: name,
     customerPhone: phone,
+    customerEmail: email,
     notes: notes || null,
     paymentPending: manualPayment,
   });
