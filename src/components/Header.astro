@@ -8,15 +8,14 @@ import studio from '@/data/services.json';
       <img src="/images/noemi-watermark.png" alt="Noemi Parrales Beauty Studio" class="header__logo-img" width="132" height="84" />
     </a>
 
-    <nav class="header__nav">
+    <nav class="header__nav" aria-label="Principal">
       <a href="/#acerca">Mi Perfil</a>
       <a href="/#servicios">Servicios</a>
       <a href="/#galeria">Galería</a>
       <a href="/#contacto">Contacto</a>
-      <a href="/reservar/" class="header__nav-cta">Reservar</a>
     </nav>
 
-
+    <a href="/reservar/" class="header__cta">Reservar</a>
   </div>
 </header>
 
@@ -71,18 +70,35 @@ import studio from '@/data/services.json';
     color: #3d2b3d;
   }
 
-  .header__nav-cta {
+  .header__cta {
     background: #7a4d76;
-    color: #fff !important;
-    padding: 0.35rem 0.9rem;
+    color: #fff;
+    padding: 0.5rem 1.2rem;
     border-radius: 999px;
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background 0.2s;
   }
 
-
+  .header__cta:hover {
+    background: #6a4166;
+  }
 
   @media (max-width: 640px) {
     .header__nav {
       display: none;
+    }
+    .header__container {
+      padding: 0.4rem 1rem;
+    }
+    .header__logo-img {
+      height: 60px;
+    }
+    .header__cta {
+      padding: 0.45rem 1rem;
+      font-size: 0.88rem;
     }
   }
 </style>
