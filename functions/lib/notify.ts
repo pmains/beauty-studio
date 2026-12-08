@@ -73,7 +73,7 @@ export function buildNotification(env: NotifyEnv, b: BookingNotice): { subject: 
   const code = b.id.slice(0, 8).toUpperCase();
   const when = `${formatLimaDate(b.scheduledAt)} · ${formatLimaTime(b.scheduledAt)} (hora Lima)`;
   const estado = b.paymentPending
-    ? 'Pago pendiente — confirmar Yape S/20 en la agenda'
+    ? 'Pago pendiente — confirmar adelanto S/20 (Yape/Plin/Sip) en la agenda'
     : 'Confirmada';
   const adminUrl = (env.ADMIN_APP_URL || 'https://noemiparralesbeautystudio.com') + '/admin/';
   const subject = `Nueva reserva: ${b.serviceItem} — ${formatLimaDate(b.scheduledAt)} ${formatLimaTime(b.scheduledAt)}`;

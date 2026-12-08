@@ -154,7 +154,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           b.type = 'button'; b.textContent = label; b.className = cls;
           b.addEventListener('click', async () => {
             let ref: string | undefined;
-            if (action === 'confirm_payment') ref = prompt('Referencia / código de operación Yape (opcional):') || undefined;
+            if (action === 'confirm_payment') ref = prompt('Referencia / código de operación (Yape/Plin/Sip, opcional):') || undefined;
             const res = await fetch('/api/admin/bookings', {
               method: 'POST', headers: { 'content-type': 'application/json' },
               body: JSON.stringify({ id: r.id, action, paymentReference: ref }),

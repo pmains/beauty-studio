@@ -11,6 +11,8 @@ export const MAX_ACTIVE_PER_IP_HOUR = 4;
 
 export const BOOKING_PAYMENT = {
   mode: 'manual' as 'none' | 'manual',
+  methods: ['Yape', 'Plin', 'Sip'],
+  methodsLabel: 'Yape, Plin o Sip',
   feePen: 20,
   holdMinutes: 180,
   yapeName: 'Noemi Parrales',

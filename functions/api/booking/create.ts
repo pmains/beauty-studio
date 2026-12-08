@@ -163,7 +163,7 @@ export const onRequestPost = async ({ request, env, waitUntil }: { request: Requ
 
   const waProof = manualPayment
     ? `https://wa.me/51986448568?text=${encodeURIComponent(
-        `Hola Noemi, acabo de reservar para ${itemName} el ${date} a las ${slot.scheduledAt}. Mi código de reserva es ${id.slice(0, 8).toUpperCase()}. Adjunto mi comprobante de Yape.`,
+        `Hola Noemi, acabo de reservar para ${itemName} el ${date} a las ${slot.scheduledAt}. Mi código de reserva es ${id.slice(0, 8).toUpperCase()}. Adjunto mi comprobante de pago (Yape, Plin o Sip).`,
       )}`
     : null;
 
@@ -182,7 +182,9 @@ export const onRequestPost = async ({ request, env, waitUntil }: { request: Requ
     payment: manualPayment
       ? {
           mode: 'manual',
-          method: 'yape',
+          method: 'mobile-wallet',
+          methods: BOOKING_PAYMENT.methods,
+          methodsLabel: BOOKING_PAYMENT.methodsLabel,
           feePen: BOOKING_PAYMENT.feePen,
           yapeName: BOOKING_PAYMENT.yapeName,
           yapePhoneDisplay: BOOKING_PAYMENT.yapePhoneDisplay,
