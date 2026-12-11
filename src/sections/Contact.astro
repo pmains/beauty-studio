@@ -2,7 +2,6 @@
 import studio from '@/data/services.json';
 
 const waUrl = studio.studio.whatsappUrl + "?text=" + encodeURIComponent(studio.studio.whatsappMessage);
-const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGlR-UvnpzicHAkM';
 ---
 
 <section class="contact" id="contacto">
@@ -35,25 +34,13 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGlR-Uvnpz
         <span class="contact__card-detail">{studio.studio.phoneDisplay}</span>
       </a>
 
-
-    </div>
-
-    <div class="contact__form-wrap">
-      <h3 class="contact__form-title">O escríbeme por aquí</h3>
-      <form id="cf-form" class="cf" novalidate>
-        <div class="cf__row">
-          <label class="cf__field"><span>Nombre</span><input id="cf-name" maxlength="100" autocomplete="name" required /></label>
-          <label class="cf__field"><span>Correo</span><input id="cf-email" type="email" maxlength="254" autocomplete="email" required /></label>
-        </div>
-        <label class="cf__field"><span>Mensaje</span><textarea id="cf-message" rows="4" maxlength="2000" required></textarea></label>
-        <label class="cf__check"><input type="checkbox" id="cf-privacy" required /> <span>Acepto la <a href="/privacidad/">política de privacidad</a>.</span></label>
-        <input type="text" id="cf-website" class="cf__hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
-        <input type="hidden" id="cf-started" value="" />
-        <div id="cf-turnstile" class="cf__turnstile"></div>
-        <p id="cf-error" class="cf__error" hidden></p>
-        <p id="cf-success" class="cf__success" hidden>¡Gracias! Tu mensaje fue enviado. Te respondo pronto.</p>
-        <button type="submit" id="cf-submit" class="cf__submit">Enviar mensaje</button>
-      </form>
+      <a href={`mailto:${studio.studio.email}`} class="contact__card contact__card--email">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+        </svg>
+        <span class="contact__card-label">Enviar correo</span>
+        <span class="contact__card-detail">{studio.studio.email}</span>
+      </a>
     </div>
 
     <div class="contact__info">
@@ -66,90 +53,6 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGlR-Uvnpz
     </div>
   </div>
 </section>
-
-<script type="application/json" id="cf-config" set:html={JSON.stringify({ siteKey })}></script>
-<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-<script>
-  (() => {
-    const CONFIG = JSON.parse((document.getElementById('cf-config') as HTMLScriptElement).textContent || '{}');
-    const f = document.getElementById('cf-form') as HTMLFormElement | null;
-    if (!f) return;
-    const $ = (id: string) => document.getElementById(id) as HTMLElement;
-    const started = $('cf-started') as HTMLInputElement;
-    started.value = String(Date.now());
-    let tsId: string | null = null;
-    const ensure = () => {
-      const w = window as unknown as { turnstile?: { render: (el: string, o: Record<string, unknown>) => string } };
-      if (!w.turnstile || tsId) return;
-      tsId = w.turnstile.render('#cf-turnstile', { sitekey: CONFIG.siteKey, language: 'es', theme: 'light' });
-    };
-    setTimeout(ensure, 1200);
-    window.addEventListener('load', ensure);
-
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const err = $('cf-error') as HTMLParagraphElement;
-      err.hidden = true;
-      const name = ($('cf-name') as HTMLInputElement).value.trim();
-      const email = ($('cf-email') as HTMLInputElement).value.trim();
-      const message = ($('cf-message') as HTMLTextAreaElement).value.trim();
-      if (name.length < 2) return (err.textContent = 'Escribe tu nombre.', err.hidden = false);
-      if (!email) return (err.textContent = 'Escribe tu correo.', err.hidden = false);
-      if (message.length < 10) return (err.textContent = 'Cuéntame un poco más.', err.hidden = false);
-      if (!($('cf-privacy') as HTMLInputElement).checked) return (err.textContent = 'Acepta la política de privacidad.', err.hidden = false);
-      let token: string | undefined;
-      try {
-        const w = window as unknown as { turnstile?: { getResponse: (id: string) => string | undefined; reset: (id: string) => void } };
-        token = tsId ? w.turnstile?.getResponse(tsId) : undefined;
-      } catch { /* ignore */ }
-      const btn = $('cf-submit') as HTMLButtonElement;
-      btn.disabled = true;
-      try {
-        const res = await fetch('/api/contact', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name, email, message, website: ($('cf-website') as HTMLInputElement).value, startedAt: Number(started.value) || 0, turnstileToken: token }),
-        });
-        if (!res.ok) {
-          const map: Record<string, string> = {
-            rate_limited: 'Demasiados mensajes. Espera unos minutos o escríbeme por WhatsApp.',
-            captcha: 'No pudimos verificar que eres una persona. Recarga e intenta de nuevo.',
-          };
-          const data = await res.json().catch(() => ({}));
-          err.textContent = map[data.error] || 'No se pudo enviar. Intenta de nuevo o escríbeme por WhatsApp.';
-          err.hidden = false;
-          return;
-        }
-        ($('cf-success') as HTMLParagraphElement).hidden = false;
-        f.querySelectorAll('input, textarea, button').forEach((el) => { (el as HTMLInputElement).disabled = true; });
-      } catch {
-        err.textContent = 'No se pudo enviar. Revisa tu conexión.';
-        err.hidden = false;
-      } finally {
-        btn.disabled = false;
-      }
-    });
-  })();
-</script>
-
-<style>
-  .contact__form-wrap { max-width: 620px; margin: 0 auto 2.5rem; }
-  .contact__form-title { font-family: "Playfair Display", Georgia, serif; font-weight: 400; text-align: center; margin-bottom: 1rem; color: #3d2b3d; }
-  .cf { display: flex; flex-direction: column; gap: 0.8rem; }
-  .cf__row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
-  @media (max-width: 560px) { .cf__row { grid-template-columns: 1fr; } }
-  .cf__field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.88rem; color: #6b5568; }
-  .cf__field input, .cf__field textarea { padding: 0.65rem 0.8rem; border: 1px solid #e0d2e0; border-radius: 10px; font: inherit; background: #fff; }
-  .cf__field input:focus, .cf__field textarea:focus { outline: 2px solid #7a4d7633; border-color: #7a4d76; }
-  .cf__check { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.85rem; color: #6b5568; }
-  .cf__check a { color: #7a4d76; }
-  .cf__hp { position: absolute; left: -9999px; height: 0; width: 0; opacity: 0; }
-  .cf__turnstile { min-height: 65px; }
-  .cf__error { background: #fdecec; border: 1px solid #f5c2c2; color: #a33; padding: 0.6rem 0.8rem; border-radius: 10px; font-size: 0.88rem; }
-  .cf__success { background: #eef5ee; border: 1px solid #cfe3cf; color: #2d6a2d; padding: 0.6rem 0.8rem; border-radius: 10px; font-size: 0.9rem; }
-  .cf__submit { background: #7a4d76; color: #fff; border: 0; border-radius: 999px; padding: 0.8rem 1.2rem; font: inherit; font-weight: 600; cursor: pointer; }
-  .cf__submit:disabled { opacity: 0.6; cursor: wait; }
-</style>
 
 <style>
   .contact {
