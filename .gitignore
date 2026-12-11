@@ -46,3 +46,5 @@ SOUL.md
 TOOLS.md
 NOTES.md
 *.md~
+# Downloaded work assets (large binaries) — keep out of git
+videos/
