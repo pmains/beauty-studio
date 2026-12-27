@@ -8,6 +8,8 @@
 //
 // Assignment is sticky via the `ab_home` cookie (30 days). The cookie is
 // readable by JS so the first-party tracker can attach `ab_variant` to events.
+// Direct visits to a variant (e.g. ads linking to /alternates/a/) also set the
+// assignment cookie, so events and bookings from that traffic are attributed.
 // Internal previews: /?ab=a | /?ab=b | /?ab=control | /?ab=off
 // Bot/crawler user agents always receive the control page (no assignment).
 
@@ -71,6 +73,21 @@ export const onRequest = async (context: {
 }): Promise<Response> => {
   const { request, env, next } = context;
   const url = new URL(request.url);
+  // Direct visits to a variant (e.g. ad traffic to /alternates/a/) must also carry
+  // the assignment cookie, so the tracker and booking attribution see it.
+  const altMatch = /^\/alternates\/(a|b)\/?$/.exec(url.pathname);
+  if (altMatch && (request.method === 'GET' || request.method === 'HEAD')) {
+    const variant = altMatch[1] as Variant;
+    const secure = url.protocol === 'https:';
+    const res = await next();
+    if (readCookie(request, COOKIE) === variant) return res;
+    const wrapped = new Response(res.body, res);
+    wrapped.headers.append('set-cookie', cookieHeader(variant, COOKIE_SECONDS, secure));
+    wrapped.headers.set('vary', 'Cookie');
+    wrapped.headers.set('x-ab-variant', variant);
+    return wrapped;
+  }
+
   const isHome = url.pathname === '/' || url.pathname === '/index.html';
   if (!isHome || (request.method !== 'GET' && request.method !== 'HEAD')) return next();
 
