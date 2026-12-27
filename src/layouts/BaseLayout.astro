@@ -8,6 +8,8 @@ export interface Props {
   image?: string;
   /** Set false for private pages: no consent banner, no first-party tracker. */
   tracking?: boolean;
+  /** Set true for private pages (A/B variants, previews): robots noindex. */
+  noindex?: boolean;
 }
 
 const {
@@ -15,6 +17,7 @@ const {
   description = "Manicura, pedicura, maquillaje profesional, diseño de cejas y pestañas en Castilla, Piura. Studio en casa con cita previa. Reserva por WhatsApp.",
   image = "/images/noemi-banner.png",
   tracking = true,
+  noindex = false,
 } = Astro.props;
 
 const canonical = "https://noemiparralesbeautystudio.com";
@@ -28,7 +31,7 @@ const siteName = "Noemi Parrales Beauty Studio";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content={noindex ? "noindex, nofollow" : "index, follow"} />
     <link rel="canonical" href={canonical} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

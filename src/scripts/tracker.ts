@@ -165,6 +165,12 @@ function flush(): void {
   });
 }
 
+// A/B homepage assignment set by the edge middleware (cookie ab_home).
+function abVariant(): string | null {
+  const raw = readCookie('ab_home');
+  return raw === 'control' || raw === 'a' || raw === 'b' ? raw : null;
+}
+
 function track(name: string, props?: Record<string, string | number | boolean>, opts?: { force?: boolean }): void {
   const consent = readConsent();
   const isConsentEvent = name === 'consent_updated';
@@ -172,16 +178,18 @@ function track(name: string, props?: Record<string, string | number | boolean>, 
   if (!consent?.analytics && !isConsentEvent) return;
   if (queue.length >= MAX_QUEUE * 2) return;
   const eventId = uuid();
+  const variant = abVariant();
+  const finalProps = variant ? { ...(props ?? {}), ab_variant: variant } : props;
   const event = {
     eventId,
     name,
     ts: new Date().toISOString(),
     page: location.pathname.slice(0, 512),
-    props,
+    props: finalProps,
   };
   queue.push(event);
   try {
-    document.dispatchEvent(new CustomEvent('ci:event', { detail: { name, props, eventId } }));
+    document.dispatchEvent(new CustomEvent('ci:event', { detail: { name, props: finalProps, eventId } }));
   } catch { /* ignore */ }
   scheduleFlush();
 }

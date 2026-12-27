@@ -1,0 +1,181 @@
+---
+export interface Props {
+  kicker: string;
+  title: string;
+  subtitle: string;
+  primaryLabel?: string;
+  primaryHref?: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+  points?: string[];
+}
+
+const {
+  kicker,
+  title,
+  subtitle,
+  primaryLabel = 'Reservar mi cita',
+  primaryHref = '/reservar/',
+  secondaryLabel = 'Ver servicios',
+  secondaryHref = '#servicios',
+  points = [],
+} = Astro.props;
+---
+
+<section class="alt-hero">
+  <div class="alt-hero__overlay"></div>
+  <div class="alt-hero__content">
+    <img src="/images/noemi-text-transparent-white.png" alt="Noemi Parrales Beauty Studio" class="alt-hero__logo" width="865" height="169" />
+    <p class="alt-hero__kicker">{kicker}</p>
+    <h1 class="alt-hero__title">{title}</h1>
+    <p class="alt-hero__subtitle">{subtitle}</p>
+    <div class="alt-hero__actions">
+      <a href={primaryHref} class="alt-hero__cta alt-hero__cta--primary" data-ci="hero_book">{primaryLabel}</a>
+      <a href={secondaryHref} class="alt-hero__cta alt-hero__cta--secondary">{secondaryLabel}</a>
+    </div>
+    {points.length > 0 && (
+      <ul class="alt-hero__points">
+        {points.map((p) => <li>{p}</li>)}
+      </ul>
+    )}
+  </div>
+</section>
+
+<style>
+  .alt-hero {
+    min-height: 86vh;
+    padding: 7.5rem 1.25rem 3.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background-image: url('/images/hero-image-noemi.jpg');
+    background-size: cover;
+    background-position: center 90px;
+    background-repeat: no-repeat;
+    color: white;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .alt-hero__overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(26, 15, 26, 0.86) 0%, rgba(26, 15, 26, 0.62) 50%, rgba(26, 15, 26, 0.86) 100%);
+  }
+
+  .alt-hero__content {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+  }
+
+  .alt-hero__logo {
+    max-width: 78%;
+    height: auto;
+    display: block;
+    margin: 0 auto 1rem;
+  }
+
+  .alt-hero__kicker {
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.72);
+    margin: 0 0 0.8rem;
+  }
+
+  .alt-hero__title {
+    font-family: "Playfair Display", Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(2rem, 5vw, 3.1rem);
+    line-height: 1.15;
+    margin: 0 0 1rem;
+  }
+
+  .alt-hero__subtitle {
+    font-size: 1.08rem;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.88);
+    margin: 0 auto 1.9rem;
+    max-width: 560px;
+  }
+
+  .alt-hero__actions {
+    display: flex;
+    gap: 0.85rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .alt-hero__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.95rem 2.1rem;
+    border-radius: 50px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.05rem;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+
+  .alt-hero__cta:hover {
+    transform: translateY(-2px);
+  }
+
+  .alt-hero__cta--primary {
+    background: #ffffff;
+    color: #5a3a57;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+
+  .alt-hero__cta--primary:hover {
+    background: #f6edf6;
+  }
+
+  .alt-hero__cta--secondary {
+    background: rgba(237, 228, 237, 0.2);
+    color: white;
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
+  .alt-hero__cta--secondary:hover {
+    background: rgba(237, 228, 237, 0.36);
+  }
+
+  /* Plain supporting text with checkmarks — deliberately not button-like. */
+  .alt-hero__points {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem 1.35rem;
+    padding: 0;
+    margin: 1.9rem 0 0;
+  }
+
+  .alt-hero__points li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  .alt-hero__points li::before {
+    content: "✓";
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  @media (max-width: 640px) {
+    .alt-hero { min-height: 78vh; padding: 6.5rem 1rem 2.5rem; }
+    .alt-hero__cta { width: 100%; max-width: 320px; }
+  }
+</style>

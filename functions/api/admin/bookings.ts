@@ -8,7 +8,7 @@ type Row = {
   id: string; service: string; service_item: string; scheduled_at: string; duration_minutes: number;
   status: string; price_pen: number; payment_status: string; payment_reference: string | null;
   customer_name: string; customer_phone_e164: string; customer_email: string | null; notes: string | null;
-  created_at: string;
+  created_at: string; ab_variant?: string | null;
 };
 
 async function insertEvent(db: D1Database, name: string, props: Record<string, unknown>) {
@@ -32,7 +32,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   const rows = await env.DB.prepare(
     `SELECT id, service, service_item, scheduled_at, duration_minutes, status, price_pen,
             payment_status, payment_reference, customer_name, customer_phone_e164, customer_email,
-            notes, marketing_opt_in, created_at
+            notes, marketing_opt_in, created_at, ab_variant
      FROM appointments WHERE scheduled_at >= ?1 AND scheduled_at < ?2
      ORDER BY scheduled_at ASC LIMIT 500`,
   ).bind(from, to + 'T99').all<Row>();
@@ -49,8 +49,8 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   if (!id || !action) return json({ error: 'bad_request' }, 400);
 
   const row = await env.DB.prepare(
-    'SELECT id, status, payment_status, price_pen, service FROM appointments WHERE id = ?1',
-  ).bind(id).first<{ id: string; status: string; payment_status: string; price_pen: number | null; service: string | null }>();
+    'SELECT id, status, payment_status, price_pen, service, ab_variant FROM appointments WHERE id = ?1',
+  ).bind(id).first<{ id: string; status: string; payment_status: string; price_pen: number | null; service: string | null; ab_variant: string | null }>();
   if (!row) return json({ error: 'not_found' }, 404);
 
   const nowIso = new Date().toISOString();
@@ -62,12 +62,18 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
       `UPDATE appointments SET status = 'booked', payment_status = 'paid', payment_reference = ?2, updated_at = ?3
        WHERE id = ?1`,
     ).bind(id, ref, nowIso).run();
-    await insertEvent(db, 'booking_complete', { booking_id: id, service: row.service, price_pen: row.price_pen });
+    await insertEvent(db, 'booking_complete', {
+      booking_id: id, service: row.service, price_pen: row.price_pen,
+      ...(row.ab_variant ? { ab_variant: row.ab_variant } : {}),
+    });
   } else if (action === 'mark_attended') {
     await db.prepare(
       "UPDATE appointments SET status = 'attended', updated_at = ?2 WHERE id = ?1",
     ).bind(id, nowIso).run();
-    await insertEvent(db, 'appointment_attended', { booking_id: id, service: row.service, price_pen: row.price_pen });
+    await insertEvent(db, 'appointment_attended', {
+      booking_id: id, service: row.service, price_pen: row.price_pen,
+      ...(row.ab_variant ? { ab_variant: row.ab_variant } : {}),
+    });
   } else if (action === 'no_show') {
     await db.prepare(
       "UPDATE appointments SET status = 'no_show', updated_at = ?2 WHERE id = ?1",

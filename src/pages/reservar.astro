@@ -381,6 +381,11 @@ const manual = BOOKING_PAYMENT.mode === 'manual';
             marketingOptIn: ($('bk-marketing') as HTMLInputElement).checked,
             startedAt: Number(($('bk-started') as HTMLInputElement).value) || 0,
             turnstileToken: token,
+            abVariant: (() => {
+              const m = document.cookie.split('; ').find((c) => c.startsWith('ab_home='));
+              const v = m ? decodeURIComponent(m.split('=')[1] || '') : '';
+              return ['control', 'a', 'b'].includes(v) ? v : '';
+            })(),
           }),
         });
         const data = await res.json().catch(() => ({}));
@@ -440,6 +445,26 @@ const manual = BOOKING_PAYMENT.mode === 'manual';
         alert('No pudimos cancelar la reserva. Escríbenos por WhatsApp.');
       }
     });
+
+    // ---- Deep link: /reservar/?service=slug&item=Nombre (CTA buttons on alternate homepages) ----
+    (() => {
+      const params = new URLSearchParams(location.search);
+      const slug = params.get('service') || '';
+      const item = params.get('item') || '';
+      if (!slug) return;
+      const cat = CATEGORIES.find((c: { slug: string }) => c.slug === slug);
+      if (!cat) return;
+      catSel.value = slug;
+      catSel.dispatchEvent(new Event('change'));
+      if (item) {
+        const wanted = item.trim().toLowerCase();
+        const match = cat.items.find((i: { name: string }) => i.name.toLowerCase() === wanted);
+        if (match) {
+          itemSel.value = match.name;
+          itemSel.dispatchEvent(new Event('change'));
+        }
+      }
+    })();
 
     // ---- Preview mode: render the confirmation without creating a booking ----
     (() => {

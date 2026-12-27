@@ -36,6 +36,21 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           <label>Hasta <input type="date" id="admin-to" /></label>
           <button type="button" id="admin-load">Cargar</button>
         </div>
+        <section class="admin__ab" id="admin-ab" hidden>
+          <div class="admin__ab-head">
+            <h2>Rendimiento A/B</h2>
+            <span class="admin__ab-range" id="admin-ab-range"></span>
+          </div>
+          <p class="admin__ab-note">Reservas: todas las citas creadas. Visitas y clics de WhatsApp: solo visitantes que aceptaron la medición.</p>
+          <div class="admin__ab-wrap">
+            <table class="admin__ab-table">
+              <thead>
+                <tr><th>Variante</th><th>Visitantes</th><th>Vistas</th><th>WhatsApp</th><th>Reservas</th><th>Pagadas</th><th>Atendidas</th></tr>
+              </thead>
+              <tbody id="admin-ab-body"></tbody>
+            </table>
+          </div>
+        </section>
         <p id="admin-msg" class="admin__msg" hidden></p>
         <div id="admin-list"></div>
       </div>
@@ -53,6 +68,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     const toInput = document.getElementById('admin-to') as HTMLInputElement;
     const msg = document.getElementById('admin-msg') as HTMLParagraphElement;
     const listBox = document.getElementById('admin-list') as HTMLDivElement;
+    const abSection = document.getElementById('admin-ab') as HTMLElement;
+    const abBody = document.getElementById('admin-ab-body') as HTMLTableSectionElement;
+    const abRange = document.getElementById('admin-ab-range') as HTMLSpanElement;
 
     const today = new Date().toISOString().slice(0, 10);
     fromInput.value = sessionStorage.getItem('admin_from') || today;
@@ -101,6 +119,26 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       panel.hidden = false;
       who.textContent = sessionStorage.getItem('admin_who') || '';
       sessionBox.hidden = false;
+      loadAb();
+    }
+
+    async function loadAb() {
+      const res = await fetch('/api/admin/ab');
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null);
+      if (!data || !Array.isArray(data.variants)) return;
+      abRange.textContent = data.range ? `${data.range.from} → ${data.range.to}` : '';
+      abBody.innerHTML = '';
+      for (const v of data.variants) {
+        const tr = document.createElement('tr');
+        for (const value of [v.label, v.visitors, v.pageViews, v.whatsappClicks, v.bookings, v.paid, v.attended]) {
+          const td = document.createElement('td');
+          td.textContent = String(value ?? 0);
+          tr.appendChild(td);
+        }
+        abBody.appendChild(tr);
+      }
+      abSection.hidden = false;
     }
 
     function showLogin() {
@@ -114,6 +152,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     async function load() {
       sessionStorage.setItem('admin_from', fromInput.value);
       sessionStorage.setItem('admin_to', toInput.value);
+      loadAb();
       const qs = new URLSearchParams();
       if (fromInput.value) qs.set('from', fromInput.value);
       if (toInput.value) qs.set('to', toInput.value);
@@ -232,6 +271,13 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     .admin__actions button { padding: 0.42rem 0.9rem; border-radius: 999px; border: 1px solid #7a4d76; background: #fff; color: #7a4d76; font-family: "Inter", -apple-system, sans-serif; font-size: 0.82rem; font-weight: 500; cursor: pointer; }
     .admin__actions button:hover { background: #f6eef7; }
     .admin__marketing { font-size: 0.72rem; background: #eef5ee; color: #3f6b3f; padding: 0.1rem 0.5rem; border-radius: 999px; margin-left: 0.35rem; }
+    .admin__ab { background: #fff; border: 1px solid #eadfea; border-radius: 12px; padding: 1rem 1.1rem; margin: 0 0 1rem; }
+    .admin__ab[hidden] { display: none; }
+    .admin__ab-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .admin__ab-head h2 { font-family: "Playfair Display", Georgia, serif; font-weight: 400; font-size: 1.15rem; margin: 0; color: #3d2b3d; }
+    .admin__ab-range { font-size: 0.78rem; color: #8a7290; }
+    .admin__ab-note { font-size: 0.8rem; color: #8a7290; margin: 0.35rem 0 0.7rem; }
+    .admin__ab-wrap { overflow-x: auto; }
   </style>
 
   <style is:global>
@@ -259,5 +305,10 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     .admin__btn--warn:hover { background: #faf3e8; }
     .admin__btn--danger { border-color: #a65151; color: #a65151; }
     .admin__btn--danger:hover { background: #fbeeee; }
+    .admin__ab-table { width: 100%; border-collapse: collapse; font-family: "Inter", -apple-system, sans-serif; font-size: 0.85rem; }
+    .admin__ab-table th { text-align: left; font-weight: 600; color: #6b5568; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.45rem 0.55rem; border-bottom: 1px solid #eadfea; white-space: nowrap; }
+    .admin__ab-table td { padding: 0.5rem 0.55rem; border-bottom: 1px solid #f3ebf3; color: #2c2c2c; white-space: nowrap; }
+    .admin__ab-table td:first-child { font-weight: 500; color: #3d2b3d; }
+    .admin__ab-table tr:last-child td { border-bottom: none; }
   </style>
 </BaseLayout>

@@ -1,0 +1,190 @@
+---
+import studio from '@/data/services.json';
+
+const categories = studio.categories.map((c) => ({
+  slug: c.slug,
+  name: c.name,
+  from: Math.min(...c.services.map((s) => s.price)),
+  services: c.services.map((s) => ({ name: s.name, price: s.price })),
+}));
+
+const bookHref = (slug: string, name: string) =>
+  `/reservar/?service=${encodeURIComponent(slug)}&item=${encodeURIComponent(name)}`;
+---
+
+<section class="menu" id="servicios">
+  <div class="menu__container">
+    <p class="menu__kicker">Precios claros, sin sorpresas</p>
+    <h2 class="menu__heading">Elige tu servicio y reserva</h2>
+    <p class="menu__sub">Más de 25 servicios para realzar tu belleza. Pulsa «Reservar» en el que quieras y asegura tu cita.</p>
+
+    <div class="menu__grid">
+      {categories.map((cat) => (
+        <article class="menu__card">
+          <header class="menu__head">
+            <h3>{cat.name}</h3>
+            <span class="menu__from">desde S/ {cat.from}</span>
+          </header>
+          <ul class="menu__list">
+            {cat.services.map((s) => (
+              <li class="menu__item">
+                <div class="menu__info">
+                  <span class="menu__name">{s.name}</span>
+                  <span class="menu__price">S/ {s.price}</span>
+                </div>
+                <a
+                  class="menu__book"
+                  href={bookHref(cat.slug, s.name)}
+                  data-ci={`book_${cat.slug}`}
+                  aria-label={`Reservar ${s.name} (${cat.name})`}
+                >Reservar</a>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+
+    <p class="menu__note">¿No sabes cuál elegir? Escríbenos por WhatsApp y te ayudamos a escoger.</p>
+  </div>
+</section>
+
+<style>
+  .menu {
+    padding: 4.5rem 1.25rem;
+    background: #fbf7fb;
+  }
+
+  .menu__container {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .menu__kicker {
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #9e7a9e;
+    margin: 0 0 0.5rem;
+  }
+
+  .menu__heading {
+    text-align: center;
+    font-size: clamp(1.7rem, 3.5vw, 2.2rem);
+    font-weight: 400;
+    color: #3d2b3d;
+    margin: 0 0 0.6rem;
+  }
+
+  .menu__sub {
+    text-align: center;
+    color: #8a7290;
+    font-size: 0.96rem;
+    max-width: 560px;
+    margin: 0 auto 2.6rem;
+  }
+
+  .menu__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.4rem;
+  }
+
+  .menu__card {
+    background: #fff;
+    border: 1px solid #eadfea;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(61, 43, 61, 0.05);
+  }
+
+  .menu__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1.2rem;
+    background: #7a4d76;
+    color: #fff;
+  }
+
+  .menu__head h3 {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 1.2rem;
+    font-weight: 400;
+    margin: 0;
+  }
+
+  .menu__from {
+    font-size: 0.78rem;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .menu__list {
+    list-style: none;
+    margin: 0;
+    padding: 0.35rem 0;
+  }
+
+  .menu__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 1.2rem;
+    border-bottom: 1px solid #f3ebf3;
+  }
+
+  .menu__item:last-child {
+    border-bottom: none;
+  }
+
+  .menu__info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .menu__name {
+    font-size: 0.92rem;
+    color: #444;
+    line-height: 1.35;
+  }
+
+  .menu__price {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #3d2b3d;
+  }
+
+  .menu__book {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0.45rem 1rem;
+    background: #7a4d76;
+    color: #fff;
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+
+  .menu__book:hover {
+    background: #5a3a57;
+  }
+
+  .menu__note {
+    text-align: center;
+    color: #8a7290;
+    font-size: 0.92rem;
+    margin: 2rem auto 0;
+  }
+</style>

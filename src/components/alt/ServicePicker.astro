@@ -1,0 +1,381 @@
+---
+import studio from '@/data/services.json';
+
+const imageSets: Record<string, string[]> = {
+  maquillaje: [
+    '/images/maquillaje/maquillaje-novia-bridal-piura-2.jpg',
+    '/images/maquillaje/maquillaje-social-glam-piura-3.jpg',
+    '/images/maquillaje/maquillaje-quinceanera-01.jpg',
+  ],
+  pestanas: [
+    '/images/pestanas/pestanas-01.jpg',
+    '/images/pestanas/pestanas-02.jpg',
+    '/images/pestanas/pestanas-03.jpg',
+  ],
+  cejas: [
+    '/images/Cejas/cejas-01.jpg',
+    '/images/Cejas/cejas-02.jpg',
+    '/images/Cejas/cejas-03.jpg',
+  ],
+  manicura: [
+    '/images/unas-naturales/unas-naturales-01.jpg',
+    '/images/unas-naturales/unas-naturales-02.jpg',
+    '/images/unas-naturales/unas-naturales-03.jpg',
+  ],
+  'unas-extension': [
+    '/images/extensiones/extensiones-01.jpg',
+    '/images/extensiones/extensiones-02.jpg',
+    '/images/extensiones/extensiones-03.jpg',
+  ],
+  pedicura: [
+    '/images/Pedicura/pedicura-01.jpg',
+    '/images/Pedicura/pedicura-02.jpg',
+    '/images/Pedicura/pedicura-03.jpg',
+  ],
+};
+
+const categories = studio.categories.map((c) => ({
+  slug: c.slug,
+  name: c.name,
+  from: Math.min(...c.services.map((s) => s.price)),
+  images: imageSets[c.slug] ?? [],
+  services: c.services.map((s) => ({ name: s.name, price: s.price })),
+}));
+
+const bookHref = (slug: string, name: string) =>
+  `/reservar/?service=${encodeURIComponent(slug)}&item=${encodeURIComponent(name)}`;
+---
+
+<section class="pick" id="servicios">
+  <div class="pick__container">
+    <p class="pick__kicker">Ejemplos reales de cada servicio</p>
+    <h2 class="pick__heading">Elige tu servicio y mira ejemplos</h2>
+    <p class="pick__sub">Cada servicio, con trabajos reales de Noemi. Pasa el cursor para ver ejemplos y pulsa «Reservar» en tu favorito.</p>
+
+    <div class="pick__grid">
+      {categories.map((cat, ci) => (
+        <article class="pick__card" data-pick>
+          <div class="pick__media" data-pick-media>
+            {cat.images.map((src, i) => (
+              <img
+                src={src}
+                alt={`${cat.name} — ejemplo ${i + 1}`}
+                loading="lazy"
+                width="480"
+                height="480"
+                class:list={['pick__img', i === 0 && 'is-active']}
+              />
+            ))}
+            <span class="pick__badge">desde S/ {cat.from}</span>
+            <div class="pick__dots" aria-hidden="true">
+              {cat.images.map((_, i) => <span class:list={['pick__dot', i === 0 && 'is-active']} />)}
+            </div>
+            <div class="pick__caption">
+              <h3>{cat.name}</h3>
+              <button
+                type="button"
+                class="pick__toggle"
+                aria-expanded="false"
+                aria-controls={`pick-list-${cat.slug}`}
+                data-pick-toggle
+              >Ver servicios</button>
+            </div>
+          </div>
+          <ul class="pick__list" id={`pick-list-${cat.slug}`}>
+            {cat.services.map((s) => (
+              <li>
+                <a
+                  class="pick__service"
+                  href={bookHref(cat.slug, s.name)}
+                  data-ci={`book_${cat.slug}`}
+                  aria-label={`Reservar ${s.name} (${cat.name})`}
+                >
+                  <span class="pick__service-name">{s.name}</span>
+                  <span class="pick__service-price">S/ {s.price}</span>
+                  <span class="pick__service-cta">Reservar</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('[data-pick]').forEach((card) => {
+    const imgs = Array.from(card.querySelectorAll<HTMLImageElement>('.pick__img'));
+    const dots = Array.from(card.querySelectorAll<HTMLElement>('.pick__dot'));
+    if (imgs.length < 2) return;
+    let idx = 0;
+    let timer: number | undefined;
+
+    const show = (n: number) => {
+      imgs[idx]?.classList.remove('is-active');
+      dots[idx]?.classList.remove('is-active');
+      idx = ((n % imgs.length) + imgs.length) % imgs.length;
+      imgs[idx]?.classList.add('is-active');
+      dots[idx]?.classList.add('is-active');
+    };
+    const start = () => {
+      if (timer !== undefined) return;
+      timer = window.setInterval(() => show(idx + 1), 1200);
+    };
+    const stop = () => {
+      if (timer !== undefined) {
+        clearInterval(timer);
+        timer = undefined;
+      }
+      show(0);
+    };
+
+    const media = card.querySelector<HTMLElement>('[data-pick-media]');
+    if (!media) return;
+    media.addEventListener('mouseenter', start);
+    media.addEventListener('mouseleave', stop);
+    media.addEventListener('focusin', start);
+    media.addEventListener('focusout', stop);
+    if (reduced) {
+      media.removeEventListener('mouseenter', start);
+      media.removeEventListener('focusin', start);
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-pick-toggle]').forEach((btn) => {
+    btn.addEventListener('click', (event) => {
+      event.preventDefault();
+      const card = btn.closest<HTMLElement>('[data-pick]');
+      if (!card) return;
+      const open = card.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'Ocultar' : 'Ver servicios';
+    });
+  });
+</script>
+
+<style>
+  .pick {
+    padding: 4.5rem 1.25rem;
+    background: #fbf7fb;
+  }
+
+  .pick__container {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .pick__kicker {
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #9e7a9e;
+    margin: 0 0 0.5rem;
+  }
+
+  .pick__heading {
+    text-align: center;
+    font-size: clamp(1.7rem, 3.5vw, 2.2rem);
+    font-weight: 400;
+    color: #3d2b3d;
+    margin: 0 0 0.6rem;
+  }
+
+  .pick__sub {
+    text-align: center;
+    color: #8a7290;
+    font-size: 0.96rem;
+    max-width: 580px;
+    margin: 0 auto 2.6rem;
+  }
+
+  .pick__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.4rem;
+  }
+
+  .pick__card {
+    background: #fff;
+    border: 1px solid #eadfea;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(61, 43, 61, 0.05);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pick__media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: #eadfea;
+    overflow: hidden;
+  }
+
+  .pick__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+
+  .pick__img.is-active {
+    opacity: 1;
+  }
+
+  .pick__badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 2;
+    background: rgba(255, 255, 255, 0.94);
+    color: #5a3a57;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .pick__dots {
+    position: absolute;
+    top: 0.85rem;
+    right: 0.85rem;
+    z-index: 2;
+    display: flex;
+    gap: 0.3rem;
+  }
+
+  .pick__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.55);
+    transition: background 0.2s, transform 0.2s;
+  }
+
+  .pick__dot.is-active {
+    background: #fff;
+    transform: scale(1.25);
+  }
+
+  .pick__caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 2.4rem 1rem 0.85rem;
+    background: linear-gradient(transparent, rgba(40, 24, 40, 0.86));
+    color: #fff;
+  }
+
+  .pick__caption h3 {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 1.35rem;
+    font-weight: 400;
+    margin: 0;
+  }
+
+  .pick__toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    flex: 0 0 auto;
+  }
+
+  .pick__toggle[aria-expanded="true"] {
+    background: #fff;
+    color: #5a3a57;
+  }
+
+  .pick__list {
+    list-style: none;
+    margin: 0;
+    padding: 0.35rem 0;
+  }
+
+  .pick__service {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid #f3ebf3;
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.15s;
+  }
+
+  .pick__list li:last-child .pick__service {
+    border-bottom: none;
+  }
+
+  .pick__service:hover {
+    background: #fbf7fb;
+  }
+
+  .pick__service-name {
+    font-size: 0.9rem;
+    color: #444;
+    line-height: 1.35;
+  }
+
+  .pick__service-price {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #3d2b3d;
+    white-space: nowrap;
+  }
+
+  .pick__service-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0.4rem 0.9rem;
+    background: #7a4d76;
+    color: #fff;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .pick__service:hover .pick__service-cta {
+    background: #5a3a57;
+  }
+
+  @media (max-width: 720px) {
+    .pick__toggle {
+      display: inline-flex;
+    }
+    .pick__list {
+      display: none;
+    }
+    .pick__card.is-open .pick__list {
+      display: block;
+    }
+  }
+</style>

@@ -61,6 +61,8 @@ export const onRequestPost = async ({ request, env, waitUntil }: { request: Requ
   const itemName = str(body.serviceItem, 120);
   const date = str(body.date, 10);
   const requestedTime = str(body.time, 40);
+  const abRaw = str(body.abVariant, 20);
+  const abVariant = ['control', 'a', 'b'].includes(abRaw) ? abRaw : '';
 
   const found = findItem(slug, itemName);
   if (!found) return json({ error: 'bad_service' }, 400);
@@ -124,12 +126,13 @@ export const onRequestPost = async ({ request, env, waitUntil }: { request: Requ
     await env.DB.prepare(
       `INSERT INTO appointments (id, service, service_item, scheduled_at, duration_minutes, status,
          price_pen, payment_status, payment_method, customer_name, customer_phone_e164, customer_email,
-         notes, marketing_opt_in, manage_token, created_ip_hash, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?17)`,
+         notes, marketing_opt_in, manage_token, created_ip_hash, created_at, updated_at, ab_variant)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?17, ?18)`,
     ).bind(
       id, slug, itemName, slot.scheduledAt, duration, status,
       found.price, paymentStatus, manualPayment ? 'yape' : null,
       name, phone, email, notes, marketingOptIn ? 1 : 0, token, ipHash, nowIso,
+      abVariant || null,
     ).run();
     await env.DB.prepare(
       `INSERT INTO consents (visitor_id, customer_id, category, granted, basis, policy_version, created_at)
@@ -141,11 +144,12 @@ export const onRequestPost = async ({ request, env, waitUntil }: { request: Requ
     return json({ error: 'unavailable' }, 503);
   }
 
+  const variantProp = abVariant ? { ab_variant: abVariant } : {};
   const events: Array<{ name: string; props: Record<string, unknown> }> = [
-    { name: 'booking_start', props: { booking_id: id, service: slug, price_pen: found.price } },
+    { name: 'booking_start', props: { booking_id: id, service: slug, price_pen: found.price, ...variantProp } },
   ];
   if (status === 'booked') {
-    events.push({ name: 'booking_complete', props: { booking_id: id, service: slug, price_pen: found.price } });
+    events.push({ name: 'booking_complete', props: { booking_id: id, service: slug, price_pen: found.price, ...variantProp } });
   }
   try {
     await env.DB.batch(events.map((e) => env.DB!.prepare(

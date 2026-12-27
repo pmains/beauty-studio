@@ -1,0 +1,58 @@
+---
+import studio from '@/data/services.json';
+
+const waUrl = studio.studio.whatsappUrl + '?text=' + encodeURIComponent(studio.studio.whatsappMessage);
+---
+
+<nav class="alt-bar" aria-label="Reservar cita">
+  <a href="/reservar/" class="alt-bar__btn alt-bar__btn--book" data-ci="bar_book">Reservar cita</a>
+  <a href={waUrl} class="alt-bar__btn alt-bar__btn--wa" target="_blank" rel="noopener" data-ci="bar_whatsapp">WhatsApp</a>
+</nav>
+
+<script is:inline>
+  document.body.classList.add('has-alt-bar');
+</script>
+
+<style is:global>
+  .alt-bar {
+    display: none;
+  }
+  @media (max-width: 700px) {
+    body.has-alt-bar {
+      padding-bottom: 78px;
+    }
+    .alt-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 190;
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.6rem 0.9rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+      background: rgba(255, 255, 255, 0.97);
+      border-top: 1px solid #eadfea;
+      backdrop-filter: blur(8px);
+    }
+    .alt-bar__btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.98rem;
+    }
+    .alt-bar__btn--book {
+      background: #7a4d76;
+      color: #fff;
+    }
+    .alt-bar__btn--wa {
+      background: #25d366;
+      color: #fff;
+      flex: 0 0 38%;
+    }
+  }
+</style>

@@ -1,0 +1,83 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/global.css';
+
+const variants = [
+  {
+    key: 'control',
+    href: '/',
+    name: 'Actual (control)',
+    desc: 'La página de inicio actual. Sigue siendo la principal: recibe todo el tráfico salvo la porción que se asigne a una variante.',
+  },
+  {
+    key: 'a',
+    href: '/alternates/a/',
+    name: 'Variante A · Reserva directa',
+    desc: 'Hero con botón «Reservar mi cita» a la vista, lista de servicios con botón «Reservar» por servicio (preselecciona el servicio en el calendario) y barra fija de reserva en móvil.',
+  },
+  {
+    key: 'b',
+    href: '/alternates/b/',
+    name: 'Variante B · Elige tu servicio',
+    desc: 'Tarjetas visuales por categoría: al pasar el cursor se ven ejemplos reales; cada servicio tiene su botón «Reservar» que preselecciona el servicio en el calendario.',
+  },
+];
+---
+
+<BaseLayout title="Alternativas de portada (A/B) — Noemi Parrales Beauty Studio" description="Variantes internas de la página de inicio para pruebas A/B." noindex tracking={false}>
+  <main class="alt-hub">
+    <div class="alt-hub__container">
+      <p class="alt-hub__kicker">Zona interna · no indexada</p>
+      <h1>Alternativas de portada (A/B)</h1>
+      <p class="alt-hub__lead">
+        La portada actual sigue siendo la principal. Estas variantes se usan para medir si alguna convierte mejor antes de cambiar nada.
+      </p>
+
+      <ul class="alt-hub__list">
+        {variants.map((v) => (
+          <li>
+            <a class="alt-hub__card" href={v.href}>
+              <span class="alt-hub__tag">{v.key === 'control' ? 'control' : 'variante ' + v.key.toUpperCase()}</span>
+              <strong>{v.name}</strong>
+              <span class="alt-hub__desc">{v.desc}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <section class="alt-hub__help">
+        <h2>Cómo probarlas</h2>
+        <ul>
+          <li><strong>Vista directa:</strong> <code>/alternates/a/</code> y <code>/alternates/b/</code>.</li>
+          <li><strong>Previsualizar como en la portada real:</strong> en la portada añade <code>?ab=a</code>, <code>?ab=b</code> o <code>?ab=control</code> (guarda la asignación en la cookie <code>ab_home</code>).</li>
+          <li><strong>Quitar la asignación:</strong> <code>?ab=off</code>.</li>
+          <li><strong>Activar el reparto real entre visitantes:</strong> variable de entorno <code>AB_HOME</code> en Cloudflare Pages, por ejemplo <code>a=25,b=25</code> (25% A, 25% B, 50% control). Sin definir, todos ven la actual.</li>
+          <li><strong>Métricas:</strong> cada evento del tracker incluye <code>ab_variant</code> (control / a / b), también en las reservas completadas.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .alt-hub {
+    min-height: 100vh;
+    background: #fbf7fb;
+    padding: 3rem 1.25rem 4rem;
+    color: #3d2b3d;
+  }
+  .alt-hub__container { max-width: 880px; margin: 0 auto; }
+  .alt-hub__kicker { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.72rem; font-weight: 600; color: #9e7a9e; margin: 0 0 0.5rem; }
+  .alt-hub h1 { font-family: "Playfair Display", Georgia, serif; font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 400; margin: 0 0 0.6rem; }
+  .alt-hub__lead { color: #8a7290; max-width: 620px; margin: 0 0 2rem; }
+  .alt-hub__list { list-style: none; padding: 0; margin: 0 0 2.5rem; display: grid; gap: 1rem; }
+  .alt-hub__card { display: block; background: #fff; border: 1px solid #eadfea; border-radius: 14px; padding: 1.1rem 1.2rem; text-decoration: none; color: inherit; transition: border-color 0.15s, transform 0.15s; }
+  .alt-hub__card:hover { border-color: #7a4d76; transform: translateY(-2px); }
+  .alt-hub__tag { display: inline-block; background: #f0e6f0; color: #7a4d76; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.2rem 0.6rem; border-radius: 999px; margin-bottom: 0.5rem; }
+  .alt-hub__card strong { display: block; font-size: 1.05rem; margin-bottom: 0.25rem; }
+  .alt-hub__desc { display: block; color: #6b5568; font-size: 0.92rem; }
+  .alt-hub__help { background: #fff; border: 1px solid #eadfea; border-radius: 14px; padding: 1.2rem 1.3rem; }
+  .alt-hub__help h2 { font-family: "Playfair Display", Georgia, serif; font-size: 1.25rem; font-weight: 400; margin: 0 0 0.6rem; }
+  .alt-hub__help ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; font-size: 0.92rem; color: #6b5568; }
+  .alt-hub__help code { background: #f4edf4; border-radius: 4px; padding: 0.05rem 0.35rem; font-size: 0.86rem; }
+</style>

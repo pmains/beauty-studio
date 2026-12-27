@@ -1,0 +1,132 @@
+// A/B test assignment for the homepage.
+//
+// The current homepage at "/" stays the control. Alternate layouts live at
+// /alternates/a/ and /alternates/b/ and are ONLY served at "/" to a share of
+// traffic when the AB_HOME env var is configured, e.g.:
+//   AB_HOME="a=25,b=25"   -> 25% variant A, 25% variant B, 50% control
+// Unset / empty AB_HOME means the test is off: every visitor gets the control.
+//
+// Assignment is sticky via the `ab_home` cookie (30 days). The cookie is
+// readable by JS so the first-party tracker can attach `ab_variant` to events.
+// Internal previews: /?ab=a | /?ab=b | /?ab=control | /?ab=off
+// Bot/crawler user agents always receive the control page (no assignment).
+
+interface Env {
+  ASSETS: Fetcher;
+  AB_HOME?: string;
+}
+
+type Variant = 'control' | 'a' | 'b';
+
+const COOKIE = 'ab_home';
+const COOKIE_SECONDS = 30 * 24 * 60 * 60;
+const VALID = new Set<string>(['control', 'a', 'b']);
+const BOT_RE =
+  /(bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedd|preview|monitor|uptime|curl|wget|python-requests|conduit|validator|headless)/i;
+
+function readCookie(request: Request, name: string): string | null {
+  const header = request.headers.get('Cookie');
+  if (!header) return null;
+  const match = header
+    .split(';')
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(name + '='));
+  return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
+}
+
+function cookieHeader(value: string, maxAge: number, secure: boolean): string {
+  return `${COOKIE}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure ? '; Secure' : ''}`;
+}
+
+function weightsFromEnv(env: Env): Array<[Exclude<Variant, 'control'>, number]> {
+  const spec = (env.AB_HOME ?? '').trim();
+  if (!spec) return [];
+  const out: Array<[Exclude<Variant, 'control'>, number]> = [];
+  for (const part of spec.split(',')) {
+    const [rawName, rawWeight] = part.split('=').map((s) => s.trim());
+    const weight = Number(rawWeight);
+    if ((rawName === 'a' || rawName === 'b') && Number.isFinite(weight) && weight > 0) {
+      out.push([rawName, weight]);
+    }
+  }
+  return out;
+}
+
+function pickWeighted(weights: Array<[Exclude<Variant, 'control'>, number]>): Variant {
+  const bytes = new Uint32Array(1);
+  crypto.getRandomValues(bytes);
+  const roll = (bytes[0] / 0x100000000) * 100; // 0..100
+  let acc = 0;
+  for (const [name, weight] of weights) {
+    acc += weight;
+    if (roll < acc) return name;
+  }
+  return 'control'; // remainder of the 100% share
+}
+
+export const onRequest = async (context: {
+  request: Request;
+  env: Env;
+  next: () => Promise<Response>;
+}): Promise<Response> => {
+  const { request, env, next } = context;
+  const url = new URL(request.url);
+  const isHome = url.pathname === '/' || url.pathname === '/index.html';
+  if (!isHome || (request.method !== 'GET' && request.method !== 'HEAD')) return next();
+
+  const ua = request.headers.get('User-Agent') ?? '';
+  if (BOT_RE.test(ua)) return next();
+
+  const secure = url.protocol === 'https:';
+  const weights = weightsFromEnv(env);
+  const storedRaw = readCookie(request, COOKIE);
+  const stored = storedRaw && VALID.has(storedRaw) ? (storedRaw as Variant) : null;
+  const override = url.searchParams.get('ab');
+
+  let variant: Variant = 'control';
+  let setCookie: string | null = null;
+
+  if (override !== null) {
+    if (override === 'off') {
+      variant = 'control';
+      setCookie = cookieHeader('control', 0, secure);
+    } else if (VALID.has(override)) {
+      variant = override as Variant;
+      setCookie = cookieHeader(variant, COOKIE_SECONDS, secure);
+    } else if (stored) {
+      variant = stored;
+    } else if (weights.length > 0) {
+      variant = pickWeighted(weights);
+      setCookie = cookieHeader(variant, COOKIE_SECONDS, secure);
+    }
+  } else if (stored) {
+    variant = stored;
+  } else if (weights.length > 0) {
+    variant = pickWeighted(weights);
+    setCookie = cookieHeader(variant, COOKIE_SECONDS, secure);
+  }
+
+  // Test is "active" for this response when we are assigning, overriding,
+  // or respecting an existing assignment cookie.
+  const active = setCookie !== null || stored !== null || weights.length > 0 || override !== null;
+
+  let response: Response;
+  if (variant === 'a' || variant === 'b') {
+    const assetUrl = new URL(`/alternates/${variant}/`, url.origin);
+    const asset = await env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+    response = new Response(asset.body, asset);
+    response.headers.set('cache-control', 'private, no-store');
+    response.headers.set('vary', 'Cookie');
+  } else {
+    response = await next();
+    if (active) {
+      response = new Response(response.body, response);
+      response.headers.set('cache-control', 'private, no-store');
+      response.headers.set('vary', 'Cookie');
+    }
+  }
+
+  response.headers.set('x-ab-variant', variant);
+  if (setCookie) response.headers.append('set-cookie', setCookie);
+  return response;
+};

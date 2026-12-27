@@ -1,18 +1,25 @@
 ---
 import studio from '@/data/services.json';
+
+export interface Props {
+  /** When true, anchors are relative (#servicios) and the logo links to ./ — for /alternates/<v>/ previews. */
+  standalone?: boolean;
+}
+const { standalone = false } = Astro.props;
+const home = standalone ? './' : '/';
 ---
 
 <header class="header">
   <div class="header__container">
-    <a href="/" class="header__logo">
+    <a href={home} class="header__logo">
       <img src="/images/noemi-watermark.png" alt="Noemi Parrales Beauty Studio" class="header__logo-img" width="132" height="84" />
     </a>
 
     <nav class="header__nav" aria-label="Principal">
-      <a href="/#acerca">Mi Perfil</a>
-      <a href="/#servicios">Servicios</a>
-      <a href="/#galeria">Galería</a>
-      <a href="/#contacto">Contacto</a>
+      <a href={standalone ? '#acerca' : '/#acerca'}>Mi Perfil</a>
+      <a href={standalone ? '#servicios' : '/#servicios'}>Servicios</a>
+      <a href={standalone ? '#galeria' : '/#galeria'}>Galería</a>
+      <a href={standalone ? '#contacto' : '/#contacto'}>Contacto</a>
     </nav>
 
     <a href="/reservar/" class="header__cta">Reservar</a>
