@@ -23,6 +23,8 @@ export const EVENT_DEFINITIONS: Record<string, EventDefinition> = {
   phone_click: { description: 'Clic en botón de llamada (no es un lead confirmado)', browserAllowed: true, meta: 'Contact' },
   instagram_click: { description: 'Clic a perfil de Instagram', browserAllowed: true },
   booking_start: { description: 'Inicio de reserva', browserAllowed: true, meta: 'InitiateCheckout' },
+  booking_cta_click: { description: 'Clic en un botón o enlace hacia la reserva (no es una reserva)', browserAllowed: true },
+  page_engagement: { description: 'Tiempo visible y profundidad de scroll al salir de la página', browserAllowed: true },
   booking_complete: { description: 'Reserva confirmada', browserAllowed: false, conversion: true, meta: 'Schedule' },
   appointment_attended: { description: 'Cliente asistió a su cita', browserAllowed: false, conversion: true },
   appointment_cancelled: { description: 'Cita cancelada', browserAllowed: false },

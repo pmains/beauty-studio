@@ -7,7 +7,11 @@ import { json } from '../../lib/http.ts';
 type Env = AdminEnv & { DB?: D1Database };
 
 type ApptAgg = { variant: string; bookings: number; paid: number; attended: number; cancelled: number };
-type EventAgg = { variant: string; name: string; n: number; visitors: number };
+type ViewAgg = { variant: string; views: number; visitors: number };
+type CtaAgg = { variant: string; clicks: number };
+type ReservarAgg = { variant: string; visitors: number; views: number };
+type EngAgg = { variant: string; n: number; avg_seconds: number | null; avg_scroll: number | null };
+type WhatsAgg = { variant: string; n: number };
 
 const LABELS: Record<string, string> = {
   control: 'Actual (control)',
@@ -17,6 +21,7 @@ const LABELS: Record<string, string> = {
 };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const LANDING = "('/','/alternates/a/','/alternates/b/')";
 
 export const onRequestGet = async ({ request, env }: { request: Request; env: Env }) => {
   if (!env.DB) return json({ error: 'unavailable' }, 503);
@@ -32,59 +37,110 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   const startIso = from + 'T00:00:00.000Z';
   const endDate = new Date(Date.parse(to + 'T00:00:00.000Z') + 24 * 60 * 60 * 1000).toISOString();
 
-  const appts = await env.DB.prepare(
-    `SELECT COALESCE(ab_variant, '') AS variant,
-            COUNT(*) AS bookings,
-            SUM(CASE WHEN payment_status = 'paid' THEN 1 ELSE 0 END) AS paid,
-            SUM(CASE WHEN status = 'attended' THEN 1 ELSE 0 END) AS attended,
-            SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
-     FROM appointments
-     WHERE created_at >= ?1 AND created_at < ?2
-     GROUP BY COALESCE(ab_variant, '')`,
-  ).bind(startIso, endDate).all<ApptAgg>();
+  const db = env.DB;
+  const [appts, views, cta, reservar, eng, whats] = await Promise.all([
+    db.prepare(
+      `SELECT COALESCE(ab_variant, '') AS variant,
+              COUNT(*) AS bookings,
+              SUM(CASE WHEN payment_status = 'paid' THEN 1 ELSE 0 END) AS paid,
+              SUM(CASE WHEN status = 'attended' THEN 1 ELSE 0 END) AS attended,
+              SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
+       FROM appointments
+       WHERE created_at >= ?1 AND created_at < ?2
+       GROUP BY COALESCE(ab_variant, '')`,
+    ).bind(startIso, endDate).all<ApptAgg>(),
+    db.prepare(
+      `SELECT COALESCE(json_extract(properties_json, '$.ab_variant'), '') AS variant,
+              COUNT(*) AS views,
+              COUNT(DISTINCT visitor_id) AS visitors
+       FROM events
+       WHERE name = 'page_view' AND page_path IN ${LANDING}
+         AND occurred_at >= ?1 AND occurred_at < ?2
+       GROUP BY 1`,
+    ).bind(startIso, endDate).all<ViewAgg>(),
+    db.prepare(
+      `SELECT COALESCE(json_extract(properties_json, '$.ab_variant'), '') AS variant,
+              COUNT(*) AS clicks
+       FROM events
+       WHERE name = 'booking_cta_click' AND occurred_at >= ?1 AND occurred_at < ?2
+       GROUP BY 1`,
+    ).bind(startIso, endDate).all<CtaAgg>(),
+    db.prepare(
+      `SELECT COALESCE(json_extract(properties_json, '$.ab_variant'), '') AS variant,
+              COUNT(DISTINCT visitor_id) AS visitors,
+              COUNT(*) AS views
+       FROM events
+       WHERE name = 'page_view' AND page_path LIKE '/reservar%'
+         AND occurred_at >= ?1 AND occurred_at < ?2
+       GROUP BY 1`,
+    ).bind(startIso, endDate).all<ReservarAgg>(),
+    db.prepare(
+      `SELECT COALESCE(json_extract(properties_json, '$.ab_variant'), '') AS variant,
+              COUNT(*) AS n,
+              AVG(CAST(json_extract(properties_json, '$.seconds') AS REAL)) AS avg_seconds,
+              AVG(CAST(json_extract(properties_json, '$.scroll_pct') AS REAL)) AS avg_scroll
+       FROM events
+       WHERE name = 'page_engagement' AND page_path IN ${LANDING}
+         AND occurred_at >= ?1 AND occurred_at < ?2
+       GROUP BY 1`,
+    ).bind(startIso, endDate).all<EngAgg>(),
+    db.prepare(
+      `SELECT COALESCE(json_extract(properties_json, '$.ab_variant'), '') AS variant,
+              COUNT(*) AS n
+       FROM events
+       WHERE name = 'whatsapp_click' AND occurred_at >= ?1 AND occurred_at < ?2
+       GROUP BY 1`,
+    ).bind(startIso, endDate).all<WhatsAgg>(),
+  ]);
 
-  const events = await env.DB.prepare(
-    `SELECT COALESCE(json_extract(properties_json, '$.ab_variant'), '') AS variant,
-            name,
-            COUNT(*) AS n,
-            COUNT(DISTINCT visitor_id) AS visitors
-     FROM events
-     WHERE name IN ('page_view', 'whatsapp_click')
-       AND occurred_at >= ?1 AND occurred_at < ?2
-     GROUP BY 1, 2`,
-  ).bind(startIso, endDate).all<EventAgg>();
-
-  const buckets = new Map<string, {
-    key: string; label: string; visitors: number; pageViews: number; whatsappClicks: number;
+  type Bucket = {
+    key: string; label: string; visitors: number; pageViews: number;
+    avgSeconds: number | null; avgScroll: number | null;
+    bookingClicks: number; reservarVisitors: number; whatsappClicks: number;
     bookings: number; paid: number; attended: number; cancelled: number;
-  }>();
+  };
+  const buckets = new Map<string, Bucket>();
   for (const key of ['control', 'a', 'b', '']) {
     buckets.set(key, {
       key, label: LABELS[key] ?? key,
-      visitors: 0, pageViews: 0, whatsappClicks: 0,
+      visitors: 0, pageViews: 0, avgSeconds: null, avgScroll: null,
+      bookingClicks: 0, reservarVisitors: 0, whatsappClicks: 0,
       bookings: 0, paid: 0, attended: 0, cancelled: 0,
     });
   }
+  const bucketFor = (variant: string): Bucket => buckets.get(variant) ?? buckets.get('')!;
 
   for (const row of appts.results ?? []) {
-    const b = buckets.get(row.variant) ?? buckets.get('')!;
+    const b = bucketFor(row.variant);
     b.bookings = Number(row.bookings) || 0;
     b.paid = Number(row.paid) || 0;
     b.attended = Number(row.attended) || 0;
     b.cancelled = Number(row.cancelled) || 0;
   }
-  for (const row of events.results ?? []) {
-    const b = buckets.get(row.variant) ?? buckets.get('')!;
-    if (row.name === 'page_view') {
-      b.pageViews = Number(row.n) || 0;
-      b.visitors = Math.max(b.visitors, Number(row.visitors) || 0);
-    } else if (row.name === 'whatsapp_click') {
-      b.whatsappClicks = Number(row.n) || 0;
-    }
+  for (const row of views.results ?? []) {
+    const b = bucketFor(row.variant);
+    b.pageViews = Number(row.views) || 0;
+    b.visitors = Number(row.visitors) || 0;
+  }
+  for (const row of cta.results ?? []) {
+    bucketFor(row.variant).bookingClicks = Number(row.clicks) || 0;
+  }
+  for (const row of reservar.results ?? []) {
+    bucketFor(row.variant).reservarVisitors = Number(row.visitors) || 0;
+  }
+  for (const row of eng.results ?? []) {
+    const b = bucketFor(row.variant);
+    b.avgSeconds = row.avg_seconds === null ? null : Math.round(Number(row.avg_seconds) * 10) / 10;
+    b.avgScroll = row.avg_scroll === null ? null : Math.round(Number(row.avg_scroll));
+  }
+  for (const row of whats.results ?? []) {
+    bucketFor(row.variant).whatsappClicks = Number(row.n) || 0;
   }
 
   const order = ['control', 'a', 'b', ''];
-  const variants = order.map((k) => buckets.get(k)!).filter((v) => v.key !== '' || v.bookings || v.pageViews || v.whatsappClicks);
+  const variants = order
+    .map((k) => buckets.get(k)!)
+    .filter((v) => v.key !== '' || v.bookings || v.pageViews || v.whatsappClicks || v.bookingClicks || v.reservarVisitors);
 
   return json({ range: { from, to }, variants });
 };

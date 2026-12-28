@@ -199,6 +199,16 @@ function trackClick(event: MouseEvent): void {
   const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null;
   if (!anchor) return;
   const href = anchor.getAttribute('href') ?? '';
+  // Any internal link to the booking page counts as a booking CTA click.
+  if (href.startsWith('/reservar') || /^https?:\/\/[^/]+\/reservar/.test(href)) {
+    let service = '';
+    try { service = new URL(href, location.origin).searchParams.get('service') || ''; } catch { /* ignore */ }
+    track('booking_cta_click', {
+      surface: (anchor.getAttribute('data-ci') ?? anchor.className.slice(0, 40)) || 'link',
+      ...(service ? { service } : {}),
+    });
+    return;
+  }
   if (href.includes('wa.me') || href.includes('whatsapp.com')) {
     track('whatsapp_click', { surface: (anchor.getAttribute('data-ci') ?? anchor.className.slice(0, 40)) || 'link' });
   } else if (href.startsWith('tel:')) {
@@ -232,11 +242,44 @@ function trackServiceView(): void {
   if (servicePage) track('service_view', { service: servicePage[1] });
 }
 
+// Dwell time + scroll depth, emitted once when the visitor leaves or backgrounds the page.
+function initEngagement(): void {
+  let visibleSince = document.visibilityState === 'visible' ? Date.now() : 0;
+  let visibleMs = 0;
+  let maxScroll = 0;
+  let sent = false;
+
+  const sampleScroll = () => {
+    const doc = document.documentElement;
+    const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+    maxScroll = Math.max(maxScroll, Math.min(100, Math.round((window.scrollY / max) * 100)));
+  };
+  window.addEventListener('scroll', sampleScroll, { passive: true });
+  sampleScroll();
+
+  const accumulate = () => {
+    if (visibleSince) { visibleMs += Date.now() - visibleSince; visibleSince = 0; }
+  };
+  const emit = () => {
+    accumulate();
+    if (sent) return;
+    sent = true;
+    track('page_engagement', { seconds: Math.round(visibleMs / 1000), scroll_pct: maxScroll });
+    flush();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') emit();
+    else if (!visibleSince) visibleSince = Date.now();
+  });
+  window.addEventListener('pagehide', emit);
+}
+
 function init(): void {
   if (initialized) return;
   initialized = true;
 
   window.addEventListener('click', trackClick, true);
+  initEngagement();
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
