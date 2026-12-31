@@ -41,11 +41,11 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
             <h2>Rendimiento A/B</h2>
             <span class="admin__ab-range" id="admin-ab-range"></span>
           </div>
-          <p class="admin__ab-note">Reservas: todas las citas creadas. Visitas, tiempo, scroll, clics y WhatsApp: solo visitantes que aceptaron la medición. Tiempo y scroll son medias de la página de aterrizaje.</p>
+          <p class="admin__ab-note">«Cargas»: todas las visitas a las páginas de aterrizaje contadas en el servidor (anónimas, sin cookies). Resto: solo visitantes que aceptaron la medición. Reservas: todas las citas creadas. Tiempo y scroll son medias de la página de aterrizaje.</p>
           <div class="admin__ab-wrap">
             <table class="admin__ab-table">
               <thead>
-                <tr><th>Variante</th><th>Visitantes</th><th>Vistas</th><th>Tiempo medio</th><th>Scroll</th><th>Clics «Reservar»</th><th>Llegan a /reservar/</th><th>WhatsApp</th><th>Reservas</th><th>Pagadas</th><th>Atendidas</th></tr>
+                <tr><th>Variante</th><th>Cargas</th><th>Visitantes</th><th>Vistas</th><th>Tiempo medio</th><th>Scroll</th><th>Clics «Reservar»</th><th>Llegan a /reservar/</th><th>WhatsApp</th><th>Reservas</th><th>Pagadas</th><th>Atendidas</th></tr>
               </thead>
               <tbody id="admin-ab-body"></tbody>
             </table>
@@ -134,7 +134,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         const secs = v.avgSeconds === null || v.avgSeconds === undefined ? '—' : Math.round(Number(v.avgSeconds)) + ' s';
         const scroll = v.avgScroll === null || v.avgScroll === undefined ? '—' : Math.round(Number(v.avgScroll)) + ' %';
         const cells = [
-          v.label, v.visitors, v.pageViews, secs, scroll,
+          v.label, v.landingHits, v.visitors, v.pageViews, secs, scroll,
           v.bookingClicks, v.reservarVisitors, v.whatsappClicks,
           v.bookings, v.paid, v.attended,
         ];

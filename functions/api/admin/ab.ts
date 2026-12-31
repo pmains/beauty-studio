@@ -12,6 +12,7 @@ type CtaAgg = { variant: string; clicks: number };
 type ReservarAgg = { variant: string; visitors: number; views: number };
 type EngAgg = { variant: string; n: number; avg_seconds: number | null; avg_scroll: number | null };
 type WhatsAgg = { variant: string; n: number };
+type HitsAgg = { landing: string; hits: number };
 
 const LABELS: Record<string, string> = {
   control: 'Actual (control)',
@@ -38,7 +39,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   const endDate = new Date(Date.parse(to + 'T00:00:00.000Z') + 24 * 60 * 60 * 1000).toISOString();
 
   const db = env.DB;
-  const [appts, views, cta, reservar, eng, whats] = await Promise.all([
+  const [appts, views, cta, reservar, eng, whats, hits] = await Promise.all([
     db.prepare(
       `SELECT COALESCE(ab_variant, '') AS variant,
               COUNT(*) AS bookings,
@@ -91,10 +92,16 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
        WHERE name = 'whatsapp_click' AND occurred_at >= ?1 AND occurred_at < ?2
        GROUP BY 1`,
     ).bind(startIso, endDate).all<WhatsAgg>(),
+    db.prepare(
+      `SELECT landing, SUM(hits) AS hits
+       FROM page_hits
+       WHERE day >= ?1 AND day <= ?2
+       GROUP BY landing`,
+    ).bind(from, to).all<HitsAgg>(),
   ]);
 
   type Bucket = {
-    key: string; label: string; visitors: number; pageViews: number;
+    key: string; label: string; landingHits: number; visitors: number; pageViews: number;
     avgSeconds: number | null; avgScroll: number | null;
     bookingClicks: number; reservarVisitors: number; whatsappClicks: number;
     bookings: number; paid: number; attended: number; cancelled: number;
@@ -103,7 +110,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   for (const key of ['control', 'a', 'b', '']) {
     buckets.set(key, {
       key, label: LABELS[key] ?? key,
-      visitors: 0, pageViews: 0, avgSeconds: null, avgScroll: null,
+      landingHits: 0, visitors: 0, pageViews: 0, avgSeconds: null, avgScroll: null,
       bookingClicks: 0, reservarVisitors: 0, whatsappClicks: 0,
       bookings: 0, paid: 0, attended: 0, cancelled: 0,
     });
@@ -136,11 +143,14 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   for (const row of whats.results ?? []) {
     bucketFor(row.variant).whatsappClicks = Number(row.n) || 0;
   }
+  for (const row of hits.results ?? []) {
+    bucketFor(row.landing).landingHits = Number(row.hits) || 0;
+  }
 
   const order = ['control', 'a', 'b', ''];
   const variants = order
     .map((k) => buckets.get(k)!)
-    .filter((v) => v.key !== '' || v.bookings || v.pageViews || v.whatsappClicks || v.bookingClicks || v.reservarVisitors);
+    .filter((v) => v.key !== '' || v.bookings || v.pageViews || v.whatsappClicks || v.bookingClicks || v.reservarVisitors || v.landingHits);
 
   return json({ range: { from, to }, variants });
 };

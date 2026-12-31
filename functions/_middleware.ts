@@ -16,6 +16,7 @@
 interface Env {
   ASSETS: Fetcher;
   AB_HOME?: string;
+  DB?: D1Database;
 }
 
 type Variant = 'control' | 'a' | 'b';
@@ -66,12 +67,32 @@ function pickWeighted(weights: Array<[Exclude<Variant, 'control'>, number]>): Va
   return 'control'; // remainder of the 100% share
 }
 
+// Anonymous landing counter: one increment per successful page load, no cookies,
+// no IP, no identifiers. Aggregate rows only (day + variant).
+function recordHit(
+  env: Env,
+  waitUntil: ((p: Promise<unknown>) => void) | undefined,
+  landing: Variant,
+): void {
+  if (!env.DB) return;
+  const day = new Date().toISOString().slice(0, 10);
+  const write = env.DB.prepare(
+    `INSERT INTO page_hits (day, landing, hits) VALUES (?1, ?2, 1)
+     ON CONFLICT(day, landing) DO UPDATE SET hits = hits + 1`,
+  )
+    .bind(day, landing)
+    .run()
+    .catch(() => {});
+  if (waitUntil) waitUntil(write);
+}
+
 export const onRequest = async (context: {
   request: Request;
   env: Env;
   next: () => Promise<Response>;
+  waitUntil?: (p: Promise<unknown>) => void;
 }): Promise<Response> => {
-  const { request, env, next } = context;
+  const { request, env, next, waitUntil } = context;
   const url = new URL(request.url);
   // Direct visits to a variant (e.g. ad traffic to /alternates/a/) must also carry
   // the assignment cookie, so the tracker and booking attribution see it.
@@ -80,6 +101,10 @@ export const onRequest = async (context: {
     const variant = altMatch[1] as Variant;
     const secure = url.protocol === 'https:';
     const res = await next();
+    const altUa = request.headers.get('User-Agent') ?? '';
+    if (request.method === 'GET' && res.status === 200 && !BOT_RE.test(altUa)) {
+      recordHit(env, waitUntil, variant);
+    }
     if (readCookie(request, COOKIE) === variant) return res;
     const wrapped = new Response(res.body, res);
     wrapped.headers.append('set-cookie', cookieHeader(variant, COOKIE_SECONDS, secure));
@@ -143,6 +168,7 @@ export const onRequest = async (context: {
     }
   }
 
+  if (request.method === 'GET' && response.status === 200) recordHit(env, waitUntil, variant);
   response.headers.set('x-ab-variant', variant);
   if (setCookie) response.headers.append('set-cookie', setCookie);
   return response;
