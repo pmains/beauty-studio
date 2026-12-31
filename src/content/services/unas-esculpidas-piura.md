@@ -4,7 +4,7 @@ slug: "unas-esculpidas-piura"
 serviceCategory: "con-extension"
 city: "Piura"
 description: "Uñas esculpidas, acrílicas y polygel en Piura. Extensiones de uñas personalizadas en largo y forma. Resultados duraderos y naturales. Reserva tu cita."
-priceRange: "S/15 – S/90"
+priceRange: "S/20 – S/100"
 faq:
   - q: "¿Cuánto duran las uñas esculpidas?"
     a: "Con cuidado adecuado, pueden durar de 3 a 4 semanas antes de necesitar un relleno o retoque."
@@ -15,18 +15,18 @@ faq:
   - q: "¿Cómo se retiran?"
     a: "El retiro es seguro con limado profesional. No recomiendo retirarlas en casa para evitar dañar la uña natural."
 pricing:
-  - name: "Esculpidas"
-    price: 100
-  - name: "Acrílicas"
-    price: 80
-  - name: "Poly Gel"
+  - name: "Polygel"
     price: 70
-  - name: "Rubber Gel"
+  - name: "Híbridas (Polygel + Builder Gel)"
+    price: 80
+  - name: "Full Builder Gel"
+    price: 100
+  - name: "Builder Gel (Tip + Builder Gel)"
     price: 70
   - name: "Apress Gel"
-    price: 50
-  - name: "Retiro"
-    price: 25
+    price: 80
+  - name: "Retiro Acrílicas, Esculpidas y Gel"
+    price: 20
 keywords:
   - "uñas esculpidas Piura"
   - "uñas acrílicas Piura"
@@ -37,7 +37,7 @@ keywords:
 
 Luce uñas esculpidas espectaculares en Piura con técnicas profesionales que se adaptan a tu estilo.
 
-Ya sea que prefieras uñas esculpidas en acrílico, polygel, rubber gel o Apress Gel, trabajo cada uña de forma individual para garantizar un resultado natural, cómodo y duradero. Puedes elegir el largo, la forma y el diseño que más te guste.
+Ya sea que prefieras uñas esculpidas en polygel, builder gel o Apress Gel, trabajo cada uña de forma individual para garantizar un resultado natural, cómodo y duradero. Puedes elegir el largo, la forma y el diseño que más te guste.
 
 Todas las técnicas incluyen preparación de la uña natural con manicura rusa al seco, aplicación del material elegido y esmaltado semipermanente o decoración según tu preferencia. El resultado son uñas fuertes, hermosas y con un acabado profesional.
 

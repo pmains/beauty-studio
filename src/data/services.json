@@ -72,15 +72,14 @@
       "name": "Uña Natural",
       "shortName": "Uña Natural",
       "title": "Manicura en Uña Natural en Piura | Noemi Parrales Beauty Studio",
-      "description": "Manicura para uña natural en Piura: Masglo Gel Evolution, japonesa, semipermanente, builder gel, acrigel y polygel. Técnica rusa al seco.",
+      "description": "Manicura para uña natural en Piura: Masglo Gel Evolution, japonesa, semipermanente, builder gel y baño en polygel. Técnica rusa al seco.",
       "heroSubtitle": "Uñas naturales, resultados espectaculares",
       "heroText": "Cuido tus uñas naturales con técnicas profesionales que las fortalecen y embellecen sin dañarlas.",
       "services": [
         { "name": "Masglo Gel Evolution sin lámpara", "price": 35 },
         { "name": "Manicura Japonesa", "price": 40 },
         { "name": "Esmaltado Semipermanente", "price": 40 },
-        { "name": "Builder Gel", "price": 50 },
-        { "name": "Acrigel (gel + acrílico + curado en lámpara)", "price": 40 },
+        { "name": "Builder Gel", "price": 60 },
         { "name": "Baño en Polygel", "price": 50 }
       ]
     },
@@ -90,17 +89,16 @@
       "name": "Con Extensión",
       "shortName": "Extensiones",
       "title": "Uñas con Extensión en Piura | Noemi Parrales Beauty Studio",
-      "description": "Extensiones de uñas en Piura: polygel, híbridas, builder gel, Apress Gel, acrigel. Resultados duraderos y personalizados.",
+      "description": "Extensiones de uñas en Piura: polygel, híbridas, builder gel y Apress Gel. Resultados duraderos y personalizados.",
       "heroSubtitle": "El largo y diseño que deseas",
-      "heroText": "Desde polygel hasta acrigel, trabajo cada extensión de forma individual para un resultado natural, cómodo y duradero.",
+      "heroText": "Desde polygel hasta Apress Gel, trabajo cada extensión de forma individual para un resultado natural, cómodo y duradero.",
       "services": [
         { "name": "Polygel", "price": 70 },
         { "name": "Híbridas (Polygel + Builder Gel)", "price": 80 },
-        { "name": "Full Builder Gel", "price": 90 },
-        { "name": "Builder Gel (Tip + Builder Gel)", "price": 60 },
-        { "name": "Apress Gel", "price": 60 },
-        { "name": "Acrigel (Tip + gel + acrílico + curado en lámpara)", "price": 60 },
-        { "name": "Retiro Acrílicas, Esculpidas y Gel", "price": 15 }
+        { "name": "Full Builder Gel", "price": 100 },
+        { "name": "Builder Gel (Tip + Builder Gel)", "price": 70 },
+        { "name": "Apress Gel", "price": 80 },
+        { "name": "Retiro Acrílicas, Esculpidas y Gel", "price": 20 }
       ]
     },
     {
@@ -113,9 +111,9 @@
       "heroSubtitle": "Pies Perfectos",
       "heroText": "Cuidado completo para tus pies con técnica rusa, herramientas previamente esterilizadas, lima personal, exfoliación e hidratación profunda.",
       "services": [
-        { "name": "Masglo Gel Evolution sin lámpara", "price": 40 },
-        { "name": "Pedicura Japonesa", "price": 45 },
-        { "name": "Semipermanente", "price": 45 },
+        { "name": "Masglo Gel Evolution sin lámpara", "price": 45 },
+        { "name": "Pedicura Japonesa", "price": 40 },
+        { "name": "Semipermanente", "price": 50 },
         { "name": "Builder Gel", "price": 60 }
       ]
     }

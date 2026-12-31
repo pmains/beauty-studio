@@ -14,11 +14,11 @@ faq:
     a: "Sí, todas las pedicuras incluyen limpieza rusa al seco, pulido con máquina, lima personal e hidratación para remover células muertas y callosidades."
 pricing:
   - name: "Masglo Gel Evolution sin lámpara"
-    price: 40
+    price: 45
   - name: "Pedicura Japonesa"
-    price: 45
+    price: 40
   - name: "Semipermanente"
-    price: 45
+    price: 50
   - name: "Builder Gel"
     price: 60
 keywords:

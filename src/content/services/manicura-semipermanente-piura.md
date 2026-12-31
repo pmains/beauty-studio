@@ -4,7 +4,7 @@ slug: "manicura-semipermanente-piura"
 serviceCategory: "una-natural"
 city: "Piura"
 description: "Manicura semipermanente en Piura con esmaltado de larga duración y manicura rusa al seco. Resultados impecables por 2 a 3 semanas. Reserva por WhatsApp."
-priceRange: "S/35 – S/50"
+priceRange: "S/35 – S/60"
 faq:
   - q: "¿Cuánto dura el esmaltado semipermanente?"
     a: "Entre 2 y 3 semanas, dependiendo del cuidado y la velocidad de crecimiento de tus uñas."
@@ -15,12 +15,16 @@ faq:
   - q: "¿Cada cuánto debo retocar?"
     a: "Recomiendo venir cada 2 a 3 semanas para retirar y volver a aplicar, así mantienes tus uñas siempre impecables."
 pricing:
-  - name: "Manicura Semipermanente"
+  - name: "Masglo Gel Evolution sin lámpara"
+    price: 35
+  - name: "Manicura Japonesa"
     price: 40
-  - name: "Pedicura Semipermanente"
+  - name: "Esmaltado Semipermanente"
     price: 40
-  - name: "Retiro de esmaltado"
-    price: 10
+  - name: "Builder Gel"
+    price: 60
+  - name: "Baño en Polygel"
+    price: 50
 keywords:
   - "manicura semipermanente Piura"
   - "esmaltado semipermanente Piura"
