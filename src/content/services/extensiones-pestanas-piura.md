@@ -16,7 +16,7 @@ faq:
     a: "Se recomienda dormir boca arriba o de lado para evitar que las extensiones se doblen o enreden."
 pricing:
   - name: "Extensiones de Pestañas"
-    price: 100
+    price: 80
   - name: "Lifting de Pestañas"
     price: 60
   - name: "Lifting + Pigmento"

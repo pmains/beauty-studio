@@ -19,9 +19,9 @@ pricing:
     price: 20
   - name: "Diseño + Pigmento"
     price: 30
-  - name: "Diseño + Lifting"
+  - name: "Diseño + Laminado"
     price: 60
-  - name: "Diseño + Pigmento + Lifting"
+  - name: "Diseño + Pigmento + Laminado"
     price: 80
 keywords:
   - "diseño de cejas Piura"

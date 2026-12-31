@@ -10,6 +10,8 @@ import ServiceCard from '@/components/ServiceCard.astro';
       Todos los precios en {studio.studio.currency} — Reserva por WhatsApp y asegura tu cita.
     </p>
 
+    <h3 class="services__divider">Nuestros Servicios en Uñas</h3>
+
     <div class="services__grid services__grid--top">
       {
         studio.categories.slice(0, 3).map((category) => (
@@ -25,7 +27,7 @@ import ServiceCard from '@/components/ServiceCard.astro';
       }
     </div>
 
-    <h3 class="services__divider">Nuestros Servicios en Uñas</h3>
+    <h3 class="services__divider">Maquillaje, Cejas y Pestañas</h3>
 
     <div class="services__grid">
       {
